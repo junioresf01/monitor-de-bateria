@@ -1,0 +1,7 @@
+bin/
+obj/
+.superpowers/
+*.user
+captures/
+publish/
+.vs/
