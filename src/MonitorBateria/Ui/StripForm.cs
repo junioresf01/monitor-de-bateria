@@ -1,0 +1,141 @@
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using MonitorBateria.Core;
+
+namespace MonitorBateria.Ui;
+
+/// <summary>Faixa transparente sobre a barra de tarefas, à esquerda da seta da bandeja.</summary>
+public sealed class StripForm : Form
+{
+    private const string MouseGlyph = "", HeadsetGlyph = "";
+    private static readonly Color NormalColor = Color.FromArgb(0xFF, 0xFF, 0xFF);
+    private static readonly Color LowColor = Color.FromArgb(0xFF, 0x4D, 0x4D);
+    private static readonly Color UnavailableColor = Color.FromArgb(0x8A, 0x8A, 0x8A);
+
+    private DeviceDisplay _mouse = new("--", StripColor.Unavailable);
+    private DeviceDisplay _headset = new("--", StripColor.Unavailable);
+    private readonly System.Windows.Forms.Timer _placementTimer = new() { Interval = 2000 };
+    private readonly ToolStripMenuItem _startupItem = new("Iniciar com o Windows") { CheckOnClick = true };
+    private readonly ContextMenuStrip _menu = new();
+
+    public event EventHandler? ExitRequested;
+    public event EventHandler<bool>? StartupToggled;
+
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public bool StartupChecked
+    {
+        get => _startupItem.Checked;
+        set => _startupItem.Checked = value;
+    }
+
+    public StripForm()
+    {
+        FormBorderStyle = FormBorderStyle.None;
+        ShowInTaskbar = false;
+        StartPosition = FormStartPosition.Manual;
+        _startupItem.CheckedChanged += (_, _) => StartupToggled?.Invoke(this, _startupItem.Checked);
+        _menu.Items.Add(_startupItem);
+        _menu.Items.Add("Sair", null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
+        _placementTimer.Tick += (_, _) => Place();
+        _placementTimer.Start();
+    }
+
+    protected override bool ShowWithoutActivation => true;
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.ExStyle |= NativeMethods.WS_EX_LAYERED | NativeMethods.WS_EX_TOOLWINDOW
+                        | NativeMethods.WS_EX_TOPMOST | NativeMethods.WS_EX_NOACTIVATE;
+            return cp;
+        }
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        Place();
+    }
+
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        base.OnMouseUp(e);
+        if (e.Button == MouseButtons.Right) _menu.Show(Cursor.Position);
+    }
+
+    public void UpdateDisplay(DeviceDisplay mouse, DeviceDisplay headset)
+    {
+        _mouse = mouse;
+        _headset = headset;
+        Place();
+    }
+
+    /// <summary>Reposiciona, redesenha e reafirma o topo; some se não achar a barra ou houver tela cheia.</summary>
+    private void Place()
+    {
+        var bar = NativeMethods.FindTaskbar();
+        if (bar is null || NativeMethods.IsFullscreenAppRunning())
+        {
+            if (Visible) Hide();
+            return;
+        }
+        if (!Visible) Show();
+
+        using var bmp = Render(DeviceDpi / 96f);
+        var bounds = TaskbarGeometry.ComputeStripBounds(bar.Value.Taskbar, bar.Value.Tray, bmp.Size);
+        NativeMethods.PaintLayered(Handle, bmp, bounds.Location);
+        NativeMethods.BringToTop(Handle);
+    }
+
+    private Bitmap Render(float scale)
+    {
+        using var glyphFont = new Font("Segoe Fluent Icons", 11f * scale, FontStyle.Regular, GraphicsUnit.Point);
+        using var textFont = new Font("Segoe UI Semibold", 9f * scale, FontStyle.Regular, GraphicsUnit.Point);
+        (string Text, Font Font, Color Color)[] parts =
+        [
+            (MouseGlyph, glyphFont, ColorOf(_mouse.Color)), (" " + _mouse.Text + "   ", textFont, ColorOf(_mouse.Color)),
+            (HeadsetGlyph, glyphFont, ColorOf(_headset.Color)), (" " + _headset.Text, textFont, ColorOf(_headset.Color)),
+        ];
+
+        var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+        var sizes = parts.Select(p => TextRenderer.MeasureText(p.Text, p.Font, Size.Empty, flags)).ToArray();
+        int pad = (int)(4 * scale);
+        int height = (int)(24 * scale);
+        var bmp = new Bitmap(sizes.Sum(s => s.Width) + 2 * pad, height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+
+        using var g = Graphics.FromImage(bmp);
+        // Alfa 1: invisível sobre a barra, mas mantém a faixa inteira clicável (botão direito).
+        g.Clear(Color.FromArgb(1, 0, 0, 0));
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        float x = pad;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            using var brush = new SolidBrush(parts[i].Color);
+            float y = (height - parts[i].Font.GetHeight(g)) / 2f;
+            g.DrawString(parts[i].Text, parts[i].Font, brush, x, y, StringFormat.GenericTypographic);
+            x += sizes[i].Width;
+        }
+        return bmp;
+    }
+
+    private static Color ColorOf(StripColor c) => c switch
+    {
+        StripColor.Low => LowColor,
+        StripColor.Unavailable => UnavailableColor,
+        _ => NormalColor,
+    };
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _placementTimer.Dispose();
+            _menu.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+}
