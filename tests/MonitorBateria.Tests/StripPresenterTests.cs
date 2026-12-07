@@ -1,0 +1,28 @@
+using MonitorBateria.Core;
+
+namespace MonitorBateria.Tests;
+
+public class StripPresenterTests
+{
+    [Theory]
+    [InlineData(87, false, "87%", StripColor.Normal)]
+    [InlineData(21, false, "21%", StripColor.Normal)]
+    [InlineData(20, false, "20%", StripColor.Low)]
+    [InlineData(5, true, "⚡5%", StripColor.Low)]
+    [InlineData(87, true, "⚡87%", StripColor.Normal)]
+    [InlineData(100, false, "100%", StripColor.Normal)]
+    [InlineData(0, false, "0%", StripColor.Low)]
+    public void Present_FormatsAndColors(int pct, bool chg, string text, StripColor color)
+        => Assert.Equal(new DeviceDisplay(text, color), StripPresenter.Present(new BatteryReading(pct, chg)));
+
+    [Fact]
+    public void Present_Null_IsUnavailable()
+        => Assert.Equal(new DeviceDisplay("--", StripColor.Unavailable), StripPresenter.Present(null));
+
+    [Theory]
+    [InlineData(101)]
+    [InlineData(-1)]
+    [InlineData(255)]
+    public void Present_TreatsOutOfRangeAsUnavailable(int pct)
+        => Assert.Equal(new DeviceDisplay("--", StripColor.Unavailable), StripPresenter.Present(new BatteryReading(pct, false)));
+}
