@@ -29,6 +29,30 @@ public class MonitorControllerTests
         Assert.Equal(new DeviceDisplay("--", StripColor.Unavailable), headset);
     }
 
+    private sealed class HangingSource : IBatterySource
+    {
+        public Task<BatteryReading?> ReadAsync(CancellationToken ct) => new TaskCompletionSource<BatteryReading?>().Task; // nunca termina
+    }
+
+    [Fact]
+    public async Task Refresh_HangingSource_TimesOutAsUnavailable()
+    {
+        var c = new MonitorController(new FakeSource(() => new(87, false)), new HangingSource(), TimeSpan.FromMilliseconds(200));
+        var refresh = c.RefreshAsync(default);
+        Assert.Same(refresh, await Task.WhenAny(refresh, Task.Delay(5000)));
+        var (mouse, headset) = await refresh;
+        Assert.Equal("87%", mouse.Text);
+        Assert.Equal(StripColor.Unavailable, headset.Color);
+    }
+
+    [Fact]
+    public async Task Refresh_ForeignCancellation_IsUnavailable()
+    {
+        var c = new MonitorController(new FakeSource(() => throw new TaskCanceledException()), new FakeSource(() => new(90, false)));
+        var (mouse, _) = await c.RefreshAsync(default);
+        Assert.Equal(StripColor.Unavailable, mouse.Color);
+    }
+
     [Fact]
     public async Task Refresh_MouseThrows_HeadsetUnaffected()
     {

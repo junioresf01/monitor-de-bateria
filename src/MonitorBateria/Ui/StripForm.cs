@@ -74,7 +74,9 @@ public sealed class StripForm : Form
     }
 
     /// <summary>Reposiciona, redesenha e reafirma o topo; some se não achar a barra ou houver tela cheia.</summary>
-    private void Place()
+    private void Place() => SafeUi.Try(PlaceCore);
+
+    private void PlaceCore()
     {
         var bar = NativeMethods.FindTaskbar();
         if (bar is null || NativeMethods.IsFullscreenAppRunning())

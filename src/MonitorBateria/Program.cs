@@ -18,6 +18,8 @@ static class Program
         if (!isFirstInstance) return;
 
         ApplicationConfiguration.Initialize();
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => System.Diagnostics.Debug.WriteLine($"MonitorBateria: {e.Exception}");
 
         using var runKey = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
         using var appKey = Registry.CurrentUser.CreateSubKey(@"Software\MonitorBateria");
@@ -30,7 +32,7 @@ static class Program
 
         var controller = new MonitorController(new AttackSharkMouseSource(), new BluetoothHeadsetSource());
         using var form = new StripForm { StartupChecked = startup.IsEnabled };
-        form.StartupToggled += (_, on) => { if (on) startup.Enable(); else startup.Disable(); };
+        form.StartupToggled += (_, on) => SafeUi.Try(() => { if (on) startup.Enable(); else startup.Disable(); });
         form.ExitRequested += (_, _) => Application.Exit();
 
         bool refreshing = false;
