@@ -1,10 +1,54 @@
+using Microsoft.Win32;
+using MonitorBateria.Core;
+using MonitorBateria.Devices.Headset;
+using MonitorBateria.Devices.Mouse;
+using MonitorBateria.Startup;
+using MonitorBateria.Ui;
+
 namespace MonitorBateria;
 
 static class Program
 {
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(60);
+
     [STAThread]
     static void Main()
     {
+        using var mutex = new Mutex(true, "MonitorBateria.SingleInstance", out bool isFirstInstance);
+        if (!isFirstInstance) return;
+
         ApplicationConfiguration.Initialize();
+
+        using var runKey = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+        using var appKey = Registry.CurrentUser.CreateSubKey(@"Software\MonitorBateria");
+        var startup = new StartupRegistration(runKey, "MonitorBateria", Environment.ProcessPath!);
+        if (appKey.GetValue("FirstRunDone") is null)
+        {
+            startup.Enable();
+            appKey.SetValue("FirstRunDone", 1);
+        }
+
+        var controller = new MonitorController(new AttackSharkMouseSource(), new BluetoothHeadsetSource());
+        using var form = new StripForm { StartupChecked = startup.IsEnabled };
+        form.StartupToggled += (_, on) => { if (on) startup.Enable(); else startup.Disable(); };
+        form.ExitRequested += (_, _) => Application.Exit();
+
+        bool refreshing = false;
+        async void Refresh()
+        {
+            if (refreshing) return;
+            refreshing = true;
+            try
+            {
+                var (mouse, headset) = await controller.RefreshAsync(CancellationToken.None);
+                if (!form.IsDisposed) form.UpdateDisplay(mouse, headset);
+            }
+            finally { refreshing = false; }
+        }
+
+        using var timer = new System.Windows.Forms.Timer { Interval = (int)RefreshInterval.TotalMilliseconds };
+        timer.Tick += (_, _) => Refresh();
+        form.Shown += (_, _) => { Refresh(); timer.Start(); };
+        Application.Run(form);
     }
 }

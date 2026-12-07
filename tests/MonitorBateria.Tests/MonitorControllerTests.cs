@@ -1,0 +1,65 @@
+using Microsoft.Win32;
+using MonitorBateria.Core;
+using MonitorBateria.Startup;
+
+namespace MonitorBateria.Tests;
+
+public class MonitorControllerTests
+{
+    private sealed class FakeSource(Func<BatteryReading?> read) : IBatterySource
+    {
+        public Task<BatteryReading?> ReadAsync(CancellationToken ct) => Task.FromResult(read());
+    }
+
+    [Fact]
+    public async Task Refresh_PresentsBoth()
+    {
+        var c = new MonitorController(new FakeSource(() => new(87, false)), new FakeSource(() => new(18, false)));
+        var (mouse, headset) = await c.RefreshAsync(default);
+        Assert.Equal(new DeviceDisplay("87%", StripColor.Normal), mouse);
+        Assert.Equal(new DeviceDisplay("18%", StripColor.Low), headset);
+    }
+
+    [Fact]
+    public async Task Refresh_SourceThrows_IsUnavailable()
+    {
+        var c = new MonitorController(new FakeSource(() => new(87, true)), new FakeSource(() => throw new InvalidOperationException()));
+        var (mouse, headset) = await c.RefreshAsync(default);
+        Assert.Equal(new DeviceDisplay("⚡87%", StripColor.Normal), mouse);
+        Assert.Equal(new DeviceDisplay("--", StripColor.Unavailable), headset);
+    }
+
+    [Fact]
+    public async Task Refresh_MouseThrows_HeadsetUnaffected()
+    {
+        var c = new MonitorController(new FakeSource(() => throw new IOException()), new FakeSource(() => new(90, false)));
+        var (mouse, headset) = await c.RefreshAsync(default);
+        Assert.Equal(StripColor.Unavailable, mouse.Color);
+        Assert.Equal(new DeviceDisplay("90%", StripColor.Normal), headset);
+    }
+}
+
+public sealed class StartupRegistrationTests : IDisposable
+{
+    private const string TestPath = @"Software\MonitorBateriaTests\Run";
+    private readonly RegistryKey _key = Registry.CurrentUser.CreateSubKey(TestPath);
+
+    [Fact]
+    public void Startup_EnableDisable_RoundTrip()
+    {
+        var s = new StartupRegistration(_key, "MonitorBateria", @"C:\Apps\MonitorBateria.exe");
+        Assert.False(s.IsEnabled);
+        s.Enable();
+        Assert.True(s.IsEnabled);
+        Assert.Equal("\"C:\\Apps\\MonitorBateria.exe\"", _key.GetValue("MonitorBateria"));
+        s.Disable();
+        Assert.False(s.IsEnabled);
+        s.Disable(); // idempotente
+    }
+
+    public void Dispose()
+    {
+        _key.Dispose();
+        Registry.CurrentUser.DeleteSubKeyTree(@"Software\MonitorBateriaTests", throwOnMissingSubKey: false);
+    }
+}
