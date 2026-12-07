@@ -1,0 +1,85 @@
+using MonitorBateria.Core;
+using MonitorBateria.Devices.Mouse;
+using static MonitorBateria.Tests.AttackSharkProtocolTests;
+
+namespace MonitorBateria.Tests;
+
+public class MouseSourceTests
+{
+    /// <summary>Canal falso: devolve os reports da fila; fila vazia = timeout (null).</summary>
+    private sealed class FakeChannel(params byte[]?[] reports) : IHidChannel
+    {
+        private readonly Queue<byte[]?> _q = new(reports);
+        public Exception? Throw { get; init; }
+        public bool Disposed { get; private set; }
+        public byte[]? ReadReport(TimeSpan timeout)
+        {
+            if (Throw is not null) throw Throw;
+            return _q.Count > 0 ? _q.Dequeue() : null;
+        }
+        public void Dispose() => Disposed = true;
+    }
+
+    private static AttackSharkMouseSource Source(FakeChannel? wired, FakeChannel? receiver, List<int>? opened = null) =>
+        new(pid =>
+        {
+            opened?.Add(pid);
+            return pid == AttackSharkProtocol.WiredPid ? wired : pid == AttackSharkProtocol.ReceiverPid ? receiver : null;
+        });
+
+    [Fact]
+    public async Task Read_PrefersWiredThenReceiver()
+    {
+        var opened = new List<int>();
+        var wired = new FakeChannel(Fixture("wired-charging.hex"), Fixture("wired-charging.hex"));
+        var r = await Source(wired, new FakeChannel(Fixture("receiver-ok.hex"), Fixture("receiver-ok.hex")), opened).ReadAsync(default);
+        Assert.Equal(new BatteryReading(82, true), r);
+        Assert.Equal([AttackSharkProtocol.WiredPid], opened);
+        Assert.True(wired.Disposed);
+    }
+
+    [Fact]
+    public async Task Read_FallsBackToReceiver_WhenWiredAbsent()
+    {
+        var r = await Source(null, new FakeChannel(Fixture("receiver-ok.hex"), Fixture("receiver-ok.hex"))).ReadAsync(default);
+        Assert.Equal(new BatteryReading(82, false), r);
+    }
+
+    [Fact]
+    public async Task Read_FallsBackToReceiver_WhenWiredSilent()
+    {
+        var r = await Source(new FakeChannel(), new FakeChannel(Fixture("dock-charging.hex"), Fixture("dock-charging.hex"))).ReadAsync(default);
+        Assert.Equal(new BatteryReading(88, true), r);
+    }
+
+    [Fact]
+    public async Task Read_ReturnsNull_OnTimeout()
+        => Assert.Null(await Source(null, new FakeChannel()).ReadAsync(default));
+
+    [Fact]
+    public async Task Read_ReturnsNull_WhenNothingConnected()
+        => Assert.Null(await Source(null, null).ReadAsync(default));
+
+    [Fact]
+    public async Task Read_ReturnsNull_WhenChannelThrows()
+        => Assert.Null(await Source(null, new FakeChannel { Throw = new IOException("desconectado") }).ReadAsync(default));
+
+    [Fact]
+    public async Task Read_IgnoresSingleConnectionEvent()
+        => Assert.Null(await Source(null, new FakeChannel(Fixture("connection-event.hex"))).ReadAsync(default));
+
+    [Fact]
+    public async Task Read_ConnectionEventThenRealValue_ReturnsRealValue()
+    {
+        var r = await Source(null, new FakeChannel(Fixture("connection-event.hex"), Fixture("receiver-ok.hex"), Fixture("receiver-ok.hex"))).ReadAsync(default);
+        Assert.Equal(new BatteryReading(82, false), r);
+    }
+
+    [Fact]
+    public async Task Read_SkipsUnrelatedReportsBetweenConfirmations()
+    {
+        byte[] unrelated = [0x03, 0x55, 0x50, 0x01, 0x00];
+        var r = await Source(null, new FakeChannel(Fixture("receiver-ok.hex"), unrelated, Fixture("receiver-ok.hex"))).ReadAsync(default);
+        Assert.Equal(new BatteryReading(82, false), r);
+    }
+}
