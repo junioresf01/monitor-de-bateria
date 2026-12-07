@@ -1,0 +1,67 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## O que é
+
+App Windows (WinForms, .NET 10) que fica em segundo plano e desenha uma faixa transparente sobre a barra de tarefas, logo à esquerda da seta da bandeja, com a bateria do mouse **Attack Shark X11** e do fone **Baseus AeQur GH02**. Contorno e número ficam vermelhos em ≤ 20%, `⚡` quando o aparelho está carregando e `--` cinza quando não há leitura confiável. Não há notificações nem tela de configurações. O menu do botão direito tem só "Iniciar com o Windows" e "Sair".
+
+O usuário fala português. Documentação, textos da interface e comentários do código estão em português.
+
+Design: `docs/superpowers/specs/2026-12-06-monitor-de-bateria-design.md` · Protocolo do mouse: `docs/protocolo-mouse.md`
+
+## Comandos
+
+O SDK fica em `C:\Program Files\dotnet`. No Git Bash ele pode não estar no PATH: use `export PATH="$PATH:/c/Program Files/dotnet"`.
+
+```bash
+dotnet test                                          # todos os testes (xUnit)
+dotnet test --filter MouseSourceTests                # uma classe
+dotnet test --filter "FullyQualifiedName~Parse_DockCharging"   # um teste
+dotnet build src/MonitorBateria
+dotnet publish src/MonitorBateria -c Release -r win-x64 --self-contained false -o publish
+dotnet run --project tools/ProtocolProbe -- list     # interfaces HID do mouse (VID 1D57)
+dotnet run --project tools/ProtocolProbe -- listen 30   # imprime as mensagens do mouse por 30 s
+```
+
+- **Antes de publicar**, encerre o app que está rodando (`Stop-Process -Name MonitorBateria`). O `.exe` em `publish\` fica bloqueado enquanto ele roda.
+- O mesmo vale para o `ProtocolProbe`: se um `listen` ainda estiver rodando, o build falha com erro MSB3027.
+- O app publicado em `publish\MonitorBateria.exe` está registrado para iniciar com o Windows, em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, valor `MonitorBateria`. O marcador de primeira execução fica em `HKCU\Software\MonitorBateria\FirstRunDone`.
+
+## Arquitetura
+
+`Program.cs` monta tudo:
+- `MonitorController` recebe duas implementações de `IBatterySource` (mouse e fone).
+- Um timer de **60 s** chama `RefreshAsync`.
+- O resultado vai para `StripForm.UpdateDisplay`.
+
+`StripPresenter` é a única regra de exibição: limiar, `⚡`, `--` e valores fora de 0–100. Se mudar o comportamento visual, mude aqui e nos testes dele.
+
+- **`MonitorController`** lê as duas fontes em paralelo, com limite de 30 s por leitura. Exceção ou travamento numa fonte vira `null` (`--`) sem afetar a outra.
+- **Mouse** (`Devices/Mouse`):
+  - O protocolo é **passivo**: o mouse envia sozinho, a cada ~2 s, um input report de 5 bytes `03 55 40 <estado> <percentual>` na coleção HID de usage page `0x0A` (MI_02).
+  - `AttackSharkMouseSource` tenta primeiro o cabo (`PID 0xFA55`; com o cabo ligado, o receptor fica mudo) e depois o receptor/base (`PID 0xFA60`).
+  - Só aceita um valor que chegue **duas vezes seguidas**. Isso descarta a mensagem falsa `01 64` ("100%") que aparece ao conectar ou desconectar.
+  - `IHidChannel` separa o HidSharp da lógica. Os testes usam canais falsos e os arquivos `.hex` em `tests/MonitorBateria.Tests/Fixtures/mouse/`, capturados do mouse real.
+- **Fone** (`Devices/Headset`):
+  - A bateria vem do nó PnP do serviço Bluetooth Hands-Free AG (UUID `111E`, sob `BTHENUM`), pela propriedade `{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2`, lida via CfgMgr32 em `PnpDevices`.
+  - A conexão vem de `BluetoothDevice.FromBluetoothAddressAsync(...).ConnectionStatus`, com o endereço extraído do instance ID.
+  - Funciona mesmo com o áudio indo pelo dongle 2.4G, porque o fone fica pareado por Bluetooth ao mesmo tempo.
+  - O Windows guarda o último percentual com o fone desligado, por isso a conexão é obrigatória para haver leitura.
+- **Faixa** (`Ui`):
+  - `StripForm` é uma janela em camadas (`UpdateLayeredWindow`, alfa por pixel), `TOPMOST`, `NOACTIVATE` e `TOOLWINDOW`.
+  - O fundo tem alfa 1, para a faixa inteira continuar clicável.
+  - Os glifos são de contorno da fonte `Segoe Fluent Icons`: mouse `U+E962`, fone `U+E7F6`.
+  - Um timer de **2 s** acha `Shell_TrayWnd`/`TrayNotifyWnd`, que inclui a seta `^`. Ele reposiciona com `TaskbarGeometry`, reafirma o topo e esconde a faixa em tela cheia (`SHQueryUserNotificationState`).
+  - Todo trabalho de UI passa por `SafeUi.Try`, e existe um `ThreadException` handler. Uma exceção nunca pode abrir uma janela de erro por cima de um jogo.
+
+## Restrições que não são óbvias
+
+- **Nunca escrever reports HID no mouse.** Escrever o report `0x10` trava o X11 no bootloader (ver `docs/protocolo-mouse.md`). O app e o `ProtocolProbe` só leem.
+- **Windows 11 build 26300 (Insider) bloqueia janelas filhas na barra de tarefas.** Criar uma filha dá `ERROR_ACCESS_DENIED`, e `SetParent` dá erro 87. Por isso a faixa é uma janela topmost sobreposta, e não embutida na barra.
+  - O Windows também descarta a barra como dona da janela (`GWLP_HWNDPARENT`).
+  - Consequência aceita pelo usuário: a faixa some enquanto um painel do sistema (configurações rápidas, calendário) está aberto e volta em até 2 s depois que o foco vai para outra janela.
+  - Não tente de novo essas abordagens sem uma razão nova.
+- O SignalRGB (inicia com o Windows) e o `AttackShark.exe` não atrapalham a leitura do mouse; isso foi testado.
+- A tela do usuário está em 100% de escala (96 DPI). `StripForm.Render` escala as fontes à mão. Acima de 100% de escala o texto pode sair escalado duas vezes, problema conhecido e ainda não corrigido.
+- Para verificar mudanças visuais, capture a região da barra de tarefas (y 1032–1080 nesta tela) com `Graphics.CopyFromScreen` e olhe a imagem. Os testes não cobrem a aparência.
