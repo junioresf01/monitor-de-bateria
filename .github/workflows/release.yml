@@ -1,0 +1,46 @@
+# Publica uma versão no GitHub (aba Releases) ao enviar uma tag "v*", por exemplo:
+#   git tag v1.0.1 && git push origin v1.0.1
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Testes
+        run: dotnet test -c Release
+
+      - name: Publicar "completo" (inclui o .NET)
+        run: >
+          dotnet publish src/MonitorBateria -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out/completo
+
+      - name: Publicar "leve" (precisa do .NET 10 Desktop Runtime)
+        run: >
+          dotnet publish src/MonitorBateria -c Release -r win-x64 --self-contained false
+          -p:PublishSingleFile=true -p:DebugType=none -o out/leve
+
+      - name: Criar a versão no GitHub
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item out/completo/MonitorBateria.exe dist/MonitorBateria-completo.exe
+          Copy-Item out/leve/MonitorBateria.exe dist/MonitorBateria-leve.exe
+          gh release create $env:TAG dist/MonitorBateria-completo.exe dist/MonitorBateria-leve.exe `
+            --title "Monitor de Bateria $env:TAG" --notes-file .github/release-notes.md

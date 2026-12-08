@@ -1,0 +1,20 @@
+Mostra a bateria do mouse e do fone na barra de tarefas do Windows, ao lado da seta da bandeja.
+
+> **Testado com Attack Shark X11 e Baseus AeQur GH02.** Outros mouses Attack Shark: **experimental, não testado.**
+
+## Qual baixar
+
+| Arquivo | Para quem |
+|---|---|
+| `MonitorBateria-completo.exe` | A maioria das pessoas. Roda direto, sem instalar nada (~58 MB). |
+| `MonitorBateria-leve.exe` | Quem já tem o [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) instalado (~26 MB). |
+
+## Como usar
+
+1. Coloque o `.exe` numa pasta fixa, por exemplo `Documentos\MonitorBateria`. Ele cria o `config.json` nessa mesma pasta.
+2. Execute. Na primeira vez ele se registra para iniciar com o Windows.
+3. Botão direito na faixa: "Iniciar com o Windows" e "Sair".
+
+O Windows pode mostrar o aviso "O Windows protegeu o computador", porque o executável não tem assinatura digital. Clique em **Mais informações → Executar assim mesmo**.
+
+Configuração, aparelhos suportados e limitações: veja o [README](https://github.com/junioresf01/monitor-de-bateria#readme).

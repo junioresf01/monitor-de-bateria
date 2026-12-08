@@ -26,11 +26,14 @@ dotnet run --project tools/ProtocolProbe -- listen 30   # imprime as mensagens d
 
 - **Antes de publicar**, encerre o app que está rodando (`Stop-Process -Name MonitorBateria`). O `.exe` em `publish\` fica bloqueado enquanto ele roda.
 - O mesmo vale para o `ProtocolProbe`: se um `listen` ainda estiver rodando, o build falha com erro MSB3027.
+- **Versões (Releases):** `.github/workflows/release.yml` roda ao enviar uma tag `v*`. Ele testa, gera `MonitorBateria-completo.exe` (arquivo único com o .NET) e `MonitorBateria-leve.exe` (arquivo único, precisa do runtime) e cria a Release com as notas de `.github/release-notes.md`. As notas e o README devem dizer que só o X11 e o GH02 foram testados.
 - O app publicado em `publish\MonitorBateria.exe` está registrado para iniciar com o Windows, em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, valor `MonitorBateria`. O marcador de primeira execução fica em `HKCU\Software\MonitorBateria\FirstRunDone`.
 
 ## Arquitetura
 
 `Program.cs` monta tudo:
+- `AppConfigLoader` lê `config.json` ao lado do `.exe` (`AppContext.BaseDirectory`; funciona também no arquivo único). Ele cria o arquivo com os padrões se faltar. Arquivo inválido → padrões, sem sobrescrever. Campo fora da faixa → padrão daquele campo.
+- `"mouse": false` ou `"fone": null` passam `null` como fonte ao `MonitorController`. O resultado vem `null`, e a `StripForm` omite aquele aparelho.
 - `MonitorController` recebe duas implementações de `IBatterySource` (mouse e fone).
 - Um timer de **60 s** chama `RefreshAsync`.
 - O resultado vai para `StripForm.UpdateDisplay`.
@@ -40,7 +43,8 @@ dotnet run --project tools/ProtocolProbe -- listen 30   # imprime as mensagens d
 - **`MonitorController`** lê as duas fontes em paralelo, com limite de 30 s por leitura. Exceção ou travamento numa fonte vira `null` (`--`) sem afetar a outra.
 - **Mouse** (`Devices/Mouse`):
   - O protocolo é **passivo**: o mouse envia sozinho, a cada ~2 s, um input report de 5 bytes `03 55 40 <estado> <percentual>` na coleção HID de usage page `0x0A` (MI_02).
-  - `AttackSharkMouseSource` tenta primeiro o cabo (`PID 0xFA55`; com o cabo ligado, o receptor fica mudo) e depois o receptor/base (`PID 0xFA60`).
+  - `AttackSharkMouseSource` percorre `AttackSharkProtocol.ProductIds` nesta ordem: cabo do X11 (`0xFA55`; com o cabo ligado, o receptor fica mudo), `0xFA65` (visto no software oficial, uso desconhecido) e receptor/base (`0xFA60`).
+  - O byte 1 da mensagem (modelo; `0x55` = X11) é ignorado de propósito: outros mouses Attack Shark são suporte **experimental, não testado**.
   - Só aceita um valor que chegue **duas vezes seguidas**. Isso descarta a mensagem falsa `01 64` ("100%") que aparece ao conectar ou desconectar.
   - `IHidChannel` separa o HidSharp da lógica. Os testes usam canais falsos e os arquivos `.hex` em `tests/MonitorBateria.Tests/Fixtures/mouse/`, capturados do mouse real.
 - **Fone** (`Devices/Headset`):
