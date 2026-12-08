@@ -30,6 +30,13 @@ public class AttackSharkProtocolTests
     public void Parse_Battery1MessageType()
         => Assert.Equal(new BatteryReading(50, false), AttackSharkProtocol.ParseBatteryResponse([0x03, 0x55, 0x41, 0x01, 0x32]));
 
+    [Theory]
+    [InlineData(0x55)] // X11
+    [InlineData(0x56)]
+    [InlineData(0x12)]
+    public void Parse_AcceptsAnyAttackSharkModelCode(byte model)
+        => Assert.Equal(new BatteryReading(50, true), AttackSharkProtocol.ParseBatteryResponse([0x03, model, 0x40, 0x03, 0x32]));
+
     [Fact]
     public void Parse_ReturnsNull_ForShortOrUnrelatedReport()
     {

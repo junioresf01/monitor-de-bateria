@@ -39,6 +39,27 @@ public class MouseSourceTests
     }
 
     [Fact]
+    public async Task Read_TriesKnownPidsInOrder_CableFirst()
+    {
+        var opened = new List<int>();
+        var r = await new AttackSharkMouseSource(pid =>
+        {
+            opened.Add(pid);
+            return pid == AttackSharkProtocol.ReceiverPid ? new FakeChannel(Fixture("receiver-ok.hex"), Fixture("receiver-ok.hex")) : null;
+        }).ReadAsync(default);
+        Assert.Equal(new BatteryReading(82, false), r);
+        Assert.Equal([0xFA55, 0xFA65, 0xFA60], opened);
+    }
+
+    [Fact]
+    public async Task Read_UsesFa65_WhenPresent()
+    {
+        var r = await new AttackSharkMouseSource(pid => pid == 0xFA65 ? new FakeChannel(Fixture("dock-charging.hex"), Fixture("dock-charging.hex")) : null)
+            .ReadAsync(default);
+        Assert.Equal(new BatteryReading(88, true), r);
+    }
+
+    [Fact]
     public async Task Read_FallsBackToReceiver_WhenWiredAbsent()
     {
         var r = await Source(null, new FakeChannel(Fixture("receiver-ok.hex"), Fixture("receiver-ok.hex"))).ReadAsync(default);

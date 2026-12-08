@@ -4,7 +4,7 @@ namespace MonitorBateria.Devices.Mouse;
 
 /// <summary>
 /// Escuta as mensagens de bateria que o mouse envia sozinho (~a cada 2 s).
-/// Tenta o cabo primeiro (no cabo o receptor fica mudo) e depois o receptor.
+/// Tenta os códigos em <see cref="AttackSharkProtocol.ProductIds"/>, cabo primeiro (no cabo o receptor fica mudo).
 /// Só aceita um valor que chegue duas vezes seguidas, para descartar a mensagem falsa de conexão.
 /// </summary>
 public sealed class AttackSharkMouseSource(Func<int, IHidChannel?> openByPid) : IBatterySource
@@ -15,7 +15,7 @@ public sealed class AttackSharkMouseSource(Func<int, IHidChannel?> openByPid) : 
     public AttackSharkMouseSource() : this(HidSharpChannel.Open) { }
 
     public Task<BatteryReading?> ReadAsync(CancellationToken ct) => Task.Run(() =>
-        ReadFrom(AttackSharkProtocol.WiredPid, ct) ?? ReadFrom(AttackSharkProtocol.ReceiverPid, ct), ct);
+        AttackSharkProtocol.ProductIds.Select(pid => ReadFrom(pid, ct)).FirstOrDefault(r => r is not null), ct);
 
     private BatteryReading? ReadFrom(int pid, CancellationToken ct)
     {
