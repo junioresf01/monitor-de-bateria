@@ -15,6 +15,12 @@ public class StripPresenterTests
     public void Present_FormatsAndColors(int pct, bool chg, string text, StripColor color)
         => Assert.Equal(new DeviceDisplay(text, color), StripPresenter.Present(new BatteryReading(pct, chg)));
 
+    [Theory]
+    [InlineData(30, StripColor.Low)]
+    [InlineData(31, StripColor.Normal)]
+    public void Present_UsesConfiguredThreshold(int pct, StripColor color)
+        => Assert.Equal(color, StripPresenter.Present(new BatteryReading(pct, false), lowThreshold: 30).Color);
+
     [Fact]
     public void Present_Null_IsUnavailable()
         => Assert.Equal(new DeviceDisplay("--", StripColor.Unavailable), StripPresenter.Present(null));

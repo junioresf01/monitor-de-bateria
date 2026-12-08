@@ -10,10 +10,10 @@ public static class StripPresenter
 
     private static readonly DeviceDisplay Unavailable = new("--", StripColor.Unavailable);
 
-    public static DeviceDisplay Present(BatteryReading? r)
+    public static DeviceDisplay Present(BatteryReading? r, int lowThreshold = LowThreshold)
     {
         if (r is null || r.Percent is < 0 or > 100) return Unavailable;
         string text = (r.IsCharging ? "⚡" : "") + r.Percent + "%";
-        return new DeviceDisplay(text, r.Percent <= LowThreshold ? StripColor.Low : StripColor.Normal);
+        return new DeviceDisplay(text, r.Percent <= lowThreshold ? StripColor.Low : StripColor.Normal);
     }
 }

@@ -9,8 +9,6 @@ namespace MonitorBateria;
 
 static class Program
 {
-    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(60);
-
     [STAThread]
     static void Main()
     {
@@ -30,8 +28,12 @@ static class Program
             appKey.SetValue("FirstRunDone", 1);
         }
 
-        var controller = new MonitorController(new AttackSharkMouseSource(), new BluetoothHeadsetSource());
-        using var form = new StripForm { StartupChecked = startup.IsEnabled };
+        var config = AppConfigLoader.Load(Path.Combine(AppContext.BaseDirectory, "config.json"));
+        var controller = new MonitorController(
+            config.Mouse ? new AttackSharkMouseSource() : null,
+            config.Fone is { Length: > 0 } fone ? new BluetoothHeadsetSource(fone) : null,
+            lowThreshold: config.LimiteVermelho);
+        using var form = new StripForm(config.Mouse, config.Fone is { Length: > 0 }) { StartupChecked = startup.IsEnabled };
         form.StartupToggled += (_, on) => SafeUi.Try(() => { if (on) startup.Enable(); else startup.Disable(); });
         form.ExitRequested += (_, _) => Application.Exit();
 
@@ -48,7 +50,7 @@ static class Program
             finally { refreshing = false; }
         }
 
-        using var timer = new System.Windows.Forms.Timer { Interval = (int)RefreshInterval.TotalMilliseconds };
+        using var timer = new System.Windows.Forms.Timer { Interval = config.AtualizarACadaSegundos * 1000 };
         timer.Tick += (_, _) => Refresh();
         form.Shown += (_, _) => { Refresh(); timer.Start(); };
         Application.Run(form);

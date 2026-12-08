@@ -41,8 +41,8 @@ public class MonitorControllerTests
         var refresh = c.RefreshAsync(default);
         Assert.Same(refresh, await Task.WhenAny(refresh, Task.Delay(5000)));
         var (mouse, headset) = await refresh;
-        Assert.Equal("87%", mouse.Text);
-        Assert.Equal(StripColor.Unavailable, headset.Color);
+        Assert.Equal("87%", mouse!.Text);
+        Assert.Equal(StripColor.Unavailable, headset!.Color);
     }
 
     [Fact]
@@ -50,7 +50,25 @@ public class MonitorControllerTests
     {
         var c = new MonitorController(new FakeSource(() => throw new TaskCanceledException()), new FakeSource(() => new(90, false)));
         var (mouse, _) = await c.RefreshAsync(default);
-        Assert.Equal(StripColor.Unavailable, mouse.Color);
+        Assert.Equal(StripColor.Unavailable, mouse!.Color);
+    }
+
+    [Fact]
+    public async Task Refresh_HiddenDevice_IsNull()
+    {
+        var c = new MonitorController(null, new FakeSource(() => new(90, false)));
+        var (mouse, headset) = await c.RefreshAsync(default);
+        Assert.Null(mouse);
+        Assert.Equal("90%", headset!.Text);
+    }
+
+    [Fact]
+    public async Task Refresh_UsesConfiguredThreshold()
+    {
+        var c = new MonitorController(new FakeSource(() => new(25, false)), null, lowThreshold: 30);
+        var (mouse, headset) = await c.RefreshAsync(default);
+        Assert.Equal(StripColor.Low, mouse!.Color);
+        Assert.Null(headset);
     }
 
     [Fact]
@@ -58,7 +76,7 @@ public class MonitorControllerTests
     {
         var c = new MonitorController(new FakeSource(() => throw new IOException()), new FakeSource(() => new(90, false)));
         var (mouse, headset) = await c.RefreshAsync(default);
-        Assert.Equal(StripColor.Unavailable, mouse.Color);
+        Assert.Equal(StripColor.Unavailable, mouse!.Color);
         Assert.Equal(new DeviceDisplay("90%", StripColor.Normal), headset);
     }
 }

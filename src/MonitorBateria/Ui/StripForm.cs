@@ -13,8 +13,10 @@ public sealed class StripForm : Form
     private static readonly Color LowColor = Color.FromArgb(0xFF, 0x4D, 0x4D);
     private static readonly Color UnavailableColor = Color.FromArgb(0x8A, 0x8A, 0x8A);
 
-    private DeviceDisplay _mouse = new("--", StripColor.Unavailable);
-    private DeviceDisplay _headset = new("--", StripColor.Unavailable);
+    private static readonly DeviceDisplay NoReading = new("--", StripColor.Unavailable);
+    // null = aparelho escondido pela configuração.
+    private DeviceDisplay? _mouse;
+    private DeviceDisplay? _headset;
     private readonly System.Windows.Forms.Timer _placementTimer = new() { Interval = 2000 };
     private readonly ToolStripMenuItem _startupItem = new("Iniciar com o Windows") { CheckOnClick = true };
     private readonly ContextMenuStrip _menu = new();
@@ -29,8 +31,10 @@ public sealed class StripForm : Form
         set => _startupItem.Checked = value;
     }
 
-    public StripForm()
+    public StripForm(bool showMouse = true, bool showHeadset = true)
     {
+        _mouse = showMouse ? NoReading : null;
+        _headset = showHeadset ? NoReading : null;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
@@ -66,7 +70,7 @@ public sealed class StripForm : Form
         if (e.Button == MouseButtons.Right) _menu.Show(Cursor.Position);
     }
 
-    public void UpdateDisplay(DeviceDisplay mouse, DeviceDisplay headset)
+    public void UpdateDisplay(DeviceDisplay? mouse, DeviceDisplay? headset)
     {
         _mouse = mouse;
         _headset = headset;
@@ -79,7 +83,7 @@ public sealed class StripForm : Form
     private void PlaceCore()
     {
         var bar = NativeMethods.FindTaskbar();
-        if (bar is null || NativeMethods.IsFullscreenAppRunning())
+        if (bar is null || NativeMethods.IsFullscreenAppRunning() || (_mouse is null && _headset is null))
         {
             if (Visible) Hide();
             return;
@@ -96,11 +100,17 @@ public sealed class StripForm : Form
     {
         using var glyphFont = new Font("Segoe Fluent Icons", 11f * scale, FontStyle.Regular, GraphicsUnit.Point);
         using var textFont = new Font("Segoe UI Semibold", 9f * scale, FontStyle.Regular, GraphicsUnit.Point);
-        (string Text, Font Font, Color Color)[] parts =
-        [
-            (MouseGlyph, glyphFont, ColorOf(_mouse.Color)), (" " + _mouse.Text + "   ", textFont, ColorOf(_mouse.Color)),
-            (HeadsetGlyph, glyphFont, ColorOf(_headset.Color)), (" " + _headset.Text, textFont, ColorOf(_headset.Color)),
-        ];
+        var parts = new List<(string Text, Font Font, Color Color)>();
+        if (_mouse is { } m)
+        {
+            parts.Add((MouseGlyph, glyphFont, ColorOf(m.Color)));
+            parts.Add((" " + m.Text + (_headset is null ? "" : "   "), textFont, ColorOf(m.Color)));
+        }
+        if (_headset is { } h)
+        {
+            parts.Add((HeadsetGlyph, glyphFont, ColorOf(h.Color)));
+            parts.Add((" " + h.Text, textFont, ColorOf(h.Color)));
+        }
 
         var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
         var sizes = parts.Select(p => TextRenderer.MeasureText(p.Text, p.Font, Size.Empty, flags)).ToArray();
@@ -114,7 +124,7 @@ public sealed class StripForm : Form
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         float x = pad;
-        for (int i = 0; i < parts.Length; i++)
+        for (int i = 0; i < parts.Count; i++)
         {
             using var brush = new SolidBrush(parts[i].Color);
             float y = (height - parts[i].Font.GetHeight(g)) / 2f;
