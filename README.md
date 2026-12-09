@@ -15,8 +15,27 @@ Mostra a bateria do mouse **Attack Shark X11** e do fone **Baseus AeQur GH02** d
 
 - As baterias são atualizadas a cada 1 minuto (configurável).
 - O app inicia junto com o Windows.
-- **Botão direito na faixa** abre o menu, com "Iniciar com o Windows" (liga/desliga) e "Sair".
+- **Botão direito na faixa** abre o menu. No topo ficam as estimativas de tempo restante; embaixo, "Iniciar com o Windows" (liga/desliga) e "Sair".
 - Não há notificações nem janelas: só a faixa.
+
+### Tempo restante
+
+O menu do botão direito mostra quanto tempo a bateria ainda deve durar:
+
+```
+Mouse: 64% · ~6 h
+Fone: 30% · ~1 h 30 min
+──────────────
+✓ Iniciar com o Windows
+Sair
+```
+
+- A conta usa o ritmo de descarga das últimas ~3 horas de uso. O tempo com o aparelho desligado não conta.
+- Acima de 2 horas, o tempo é arredondado para horas inteiras. Abaixo disso, em blocos de 30 minutos.
+- `calculando…` aparece nos primeiros ~30 minutos de uso ou até a bateria cair 3%.
+- `carregando` aparece enquanto o aparelho carrega. Depois de uma carga, a conta recomeça.
+- `sem leitura` aparece quando não há leitura da bateria.
+- O histórico fica só na memória: ao reiniciar o app ou o PC, a conta recomeça.
 
 ## Aparelhos suportados
 

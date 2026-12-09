@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## O que é
 
-App Windows (WinForms, .NET 10) que fica em segundo plano e desenha uma faixa transparente sobre a barra de tarefas, logo à esquerda da seta da bandeja, com a bateria do mouse **Attack Shark X11** e do fone **Baseus AeQur GH02**. Contorno e número ficam vermelhos em ≤ 20%, `⚡` quando o aparelho está carregando e `--` cinza quando não há leitura confiável. Não há notificações nem tela de configurações. O menu do botão direito tem só "Iniciar com o Windows" e "Sair".
+App Windows (WinForms, .NET 10) que fica em segundo plano e desenha uma faixa transparente sobre a barra de tarefas, logo à esquerda da seta da bandeja, com a bateria do mouse **Attack Shark X11** e do fone **Baseus AeQur GH02**. Contorno e número ficam vermelhos em ≤ 20%, `⚡` quando o aparelho está carregando e `--` cinza quando não há leitura confiável. Não há notificações nem tela de configurações. O menu do botão direito tem, no topo, as linhas de tempo restante (cinza, não clicáveis) e, depois de um separador, "Iniciar com o Windows" e "Sair". O usuário não quer nada aparecendo ao passar o mouse.
 
 O usuário fala português. Documentação, textos da interface e comentários do código estão em português.
 
@@ -41,6 +41,13 @@ dotnet run --project tools/ProtocolProbe -- listen 30   # imprime as mensagens d
 `StripPresenter` é a única regra de exibição: limiar, `⚡`, `--` e valores fora de 0–100. Se mudar o comportamento visual, mude aqui e nos testes dele.
 
 - **`MonitorController`** lê as duas fontes em paralelo, com limite de 30 s por leitura. Exceção ou travamento numa fonte vira `null` (`--`) sem afetar a outra.
+  - Cada leitura também vai para um `BatteryEstimator` por aparelho. O controller expõe `MenuLines`, e `Program` passa essas linhas para `StripForm.SetInfoLines` a cada atualização.
+- **Estimativa** (`Core/BatteryEstimator.cs`):
+  - O histórico fica só em memória.
+  - Conta só o tempo ligado: um intervalo maior que 10 min entre leituras, ou depois de uma leitura nula, não entra como uso.
+  - Usa a janela das últimas 3 h de uso. Mostra "calculando…" com menos de 30 min de uso ou queda menor que 3%.
+  - Uma leitura carregando, ou uma subida de 3% ou mais, zera o histórico.
+  - `EstimateText` formata as linhas: horas inteiras a partir de 2 h e blocos de 30 min abaixo disso.
 - **Mouse** (`Devices/Mouse`):
   - O protocolo é **passivo**: o mouse envia sozinho, a cada ~2 s, um input report de 5 bytes `03 55 40 <estado> <percentual>` na coleção HID de usage page `0x0A` (MI_02).
   - `AttackSharkMouseSource` percorre `AttackSharkProtocol.ProductIds` nesta ordem: cabo do X11 (`0xFA55`; com o cabo ligado, o receptor fica mudo), `0xFA65` (visto no software oficial, uso desconhecido) e receptor/base (`0xFA60`).

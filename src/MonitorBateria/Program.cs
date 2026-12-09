@@ -45,7 +45,11 @@ static class Program
             try
             {
                 var (mouse, headset) = await controller.RefreshAsync(CancellationToken.None);
-                if (!form.IsDisposed) form.UpdateDisplay(mouse, headset);
+                if (!form.IsDisposed)
+                {
+                    form.UpdateDisplay(mouse, headset);
+                    form.SetInfoLines(controller.MenuLines);
+                }
             }
             finally { refreshing = false; }
         }

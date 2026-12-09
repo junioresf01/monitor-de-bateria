@@ -45,6 +45,31 @@ public sealed class StripForm : Form
         _placementTimer.Start();
     }
 
+    private int _infoItems;
+
+    /// <summary>
+    /// Troca as linhas de estimativa no topo do menu (cinza, não clicáveis), seguidas de um separador.
+    /// Só aparecem ao clicar com o botão direito.
+    /// </summary>
+    public void SetInfoLines(IReadOnlyList<string> lines) => SafeUi.Try(() =>
+    {
+        _menu.SuspendLayout();
+        for (; _infoItems > 0; _infoItems--)
+        {
+            var old = _menu.Items[0];
+            _menu.Items.RemoveAt(0);
+            old.Dispose();
+        }
+        if (lines.Count > 0)
+        {
+            _menu.Items.Insert(0, new ToolStripSeparator());
+            for (int i = lines.Count - 1; i >= 0; i--)
+                _menu.Items.Insert(0, new ToolStripMenuItem(lines[i]) { Enabled = false });
+            _infoItems = lines.Count + 1;
+        }
+        _menu.ResumeLayout();
+    });
+
     protected override bool ShowWithoutActivation => true;
 
     protected override CreateParams CreateParams

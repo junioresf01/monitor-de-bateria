@@ -79,6 +79,29 @@ public class MonitorControllerTests
         Assert.Equal(StripColor.Unavailable, mouse!.Color);
         Assert.Equal(new DeviceDisplay("90%", StripColor.Normal), headset);
     }
+
+    [Fact]
+    public async Task MenuLines_OnePerVisibleDevice()
+    {
+        var c = new MonitorController(null, new FakeSource(() => new(90, false)));
+        await c.RefreshAsync(default);
+        Assert.Equal(["Fone: 90% · calculando…"], c.MenuLines);
+    }
+
+    [Fact]
+    public async Task MenuLines_UseInjectedClock()
+    {
+        var now = new DateTimeOffset(2026, 12, 8, 20, 0, 0, TimeSpan.Zero);
+        int pct = 40;
+        var c = new MonitorController(new FakeSource(() => new(pct, false)), null, clock: () => now);
+        for (int i = 0; i <= 120; i++)
+        {
+            pct = 40 - 10 * i / 120;
+            now = now.AddMinutes(1);
+            await c.RefreshAsync(default);
+        }
+        Assert.Equal(["Mouse: 30% · ~6 h"], c.MenuLines);
+    }
 }
 
 public sealed class StartupRegistrationTests : IDisposable
