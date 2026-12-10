@@ -27,7 +27,7 @@ dotnet run --project tools/ProtocolProbe -- listen 30   # imprime as mensagens d
 - **Antes de publicar**, encerre o app que está rodando (`Stop-Process -Name MonitorBateria`). O `.exe` em `publish\` fica bloqueado enquanto ele roda.
 - O mesmo vale para o `ProtocolProbe`: se um `listen` ainda estiver rodando, o build falha com erro MSB3027.
 - **Versões (Releases):** `.github/workflows/release.yml` roda ao enviar uma tag `v*`. Ele testa, gera `MonitorBateria-completo.exe` (arquivo único com o .NET) e `MonitorBateria-leve.exe` (arquivo único, precisa do runtime) e cria a Release com as notas de `.github/release-notes.md`. As notas e o README devem dizer que só o X11 e o GH02 foram testados.
-- O app publicado em `publish\MonitorBateria.exe` está registrado para iniciar com o Windows, em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, valor `MonitorBateria`. O marcador de primeira execução fica em `HKCU\Software\MonitorBateria\FirstRunDone`.
+- O app publicado em `publish\MonitorBateria.exe` está registrado para iniciar com o Windows, em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, valor `MonitorBateria`. O marcador de primeira execução fica em `HKCU\Software\MonitorBateria\FirstRunDone`, junto com os valores da estimativa (`Mouse.*`, `Fone.*`).
 
 ## Arquitetura
 
@@ -43,7 +43,7 @@ dotnet run --project tools/ProtocolProbe -- listen 30   # imprime as mensagens d
 - **`MonitorController`** lê as duas fontes em paralelo, com limite de 30 s por leitura. Exceção ou travamento numa fonte vira `null` (`--`) sem afetar a outra.
   - Cada leitura também vai para um `BatteryEstimator` por aparelho. O controller expõe `MenuLines`, e `Program` passa essas linhas para `StripForm.SetInfoLines` a cada atualização.
 - **Estimativa** (`Core/BatteryEstimator.cs`):
-  - O histórico fica só em memória.
+  - O histórico fica em memória, mas a velocidade de descarga e o último percentual sem carga vão para `HKCU\Software\MonitorBateria` (`Mouse.PorHora`/`Mouse.UltimoPercentual`, idem `Fone.*`) via `IEstimateStore`/`RegistryEstimateStore`. Ao abrir, a velocidade salva vale até o cálculo próprio ficar pronto, só se o aparelho não foi carregado (leitura carregando ou subida ≥ 3% a apaga). O estimador não acessa o Registro.
   - Conta só o tempo ligado: um intervalo maior que 10 min entre leituras, ou depois de uma leitura nula, não entra como uso.
   - Usa a janela das últimas 3 h de uso. Mostra "calculando…" com menos de 30 min de uso ou queda menor que 3%.
   - Uma leitura carregando, ou uma subida de 3% ou mais, zera o histórico.

@@ -11,12 +11,42 @@ public sealed class MonitorController(
     IBatterySource? headset,
     TimeSpan? readTimeout = null,
     int lowThreshold = StripPresenter.LowThreshold,
-    Func<DateTimeOffset>? clock = null)
+    Func<DateTimeOffset>? clock = null,
+    IEstimateStore? store = null)
 {
     private readonly TimeSpan _timeout = readTimeout ?? TimeSpan.FromSeconds(30);
     private readonly Func<DateTimeOffset> _clock = clock ?? (() => DateTimeOffset.Now);
-    private readonly BatteryEstimator _mouseEstimator = new();
-    private readonly BatteryEstimator _headsetEstimator = new();
+    private readonly Tracked? _mouseTrack = mouse is null ? null : new("Mouse", store);
+    private readonly Tracked? _headsetTrack = headset is null ? null : new("Fone", store);
+
+    /// <summary>Estimador de um aparelho, carregado do store e salvo nele quando o estado muda.</summary>
+    private sealed class Tracked
+    {
+        private readonly string _name;
+        private readonly IEstimateStore? _store;
+        private readonly BatteryEstimator _estimator;
+        private EstimatorState? _saved;
+
+        public Tracked(string name, IEstimateStore? store)
+        {
+            _name = name;
+            _store = store;
+            _saved = store?.Load(name);
+            _estimator = new(_saved);
+        }
+
+        public string Line(BatteryReading? reading, DateTimeOffset now)
+        {
+            if (reading is { Percent: < 0 or > 100 }) reading = null;
+            _estimator.Add(reading, now);
+            if (_store is not null && _estimator.State is { } s && s != _saved)
+            {
+                _store.Save(_name, s);
+                _saved = s;
+            }
+            return EstimateText.Line(_name, reading, _estimator.Estimate());
+        }
+    }
 
     /// <summary>Linhas de estimativa para o menu do botão direito, uma por aparelho visível.</summary>
     public IReadOnlyList<string> MenuLines { get; private set; } = [];
@@ -29,18 +59,11 @@ public sealed class MonitorController(
 
         var now = _clock();
         var lines = new List<string>(2);
-        if (mouse is not null) lines.Add(Track("Mouse", _mouseEstimator, mr, now));
-        if (headset is not null) lines.Add(Track("Fone", _headsetEstimator, hr, now));
+        if (_mouseTrack is not null) lines.Add(_mouseTrack.Line(mr, now));
+        if (_headsetTrack is not null) lines.Add(_headsetTrack.Line(hr, now));
         MenuLines = lines;
 
         return (Display(mouse, mr), Display(headset, hr));
-    }
-
-    private static string Track(string name, BatteryEstimator estimator, BatteryReading? reading, DateTimeOffset now)
-    {
-        if (reading is { Percent: < 0 or > 100 }) reading = null;
-        estimator.Add(reading, now);
-        return EstimateText.Line(name, reading, estimator.Estimate());
     }
 
     private DeviceDisplay? Display(IBatterySource? source, BatteryReading? reading) =>

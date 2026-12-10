@@ -102,6 +102,54 @@ public class MonitorControllerTests
         }
         Assert.Equal(["Mouse: 30% · ~6 h"], c.MenuLines);
     }
+
+    private sealed class FakeStore : IEstimateStore
+    {
+        public readonly Dictionary<string, EstimatorState> Data = [];
+        public readonly List<string> Calls = [];
+        public int Saves;
+        public EstimatorState? Load(string device) { Calls.Add(device); return Data.GetValueOrDefault(device); }
+        public void Save(string device, EstimatorState state) { Calls.Add(device); Saves++; Data[device] = state; }
+    }
+
+    [Fact]
+    public async Task Store_SavedRateShownOnFirstRefresh()
+    {
+        var store = new FakeStore();
+        store.Data["Mouse"] = new(30, 5.0);
+        var c = new MonitorController(new FakeSource(() => new(30, false)), null, store: store);
+        await c.RefreshAsync(default);
+        Assert.Equal(["Mouse: 30% · ~6 h"], c.MenuLines);
+    }
+
+    [Fact]
+    public async Task Store_SavesStateAfterRefresh()
+    {
+        var store = new FakeStore();
+        var c = new MonitorController(new FakeSource(() => new(50, false)), null, store: store);
+        await c.RefreshAsync(default);
+        Assert.Equal(new EstimatorState(50, null), store.Data["Mouse"]);
+    }
+
+    [Fact]
+    public async Task Store_NotTouchedForHiddenDevice()
+    {
+        var store = new FakeStore();
+        var c = new MonitorController(null, new FakeSource(() => new(50, false)), store: store);
+        await c.RefreshAsync(default);
+        Assert.DoesNotContain("Mouse", store.Calls);
+        Assert.Contains("Fone", store.Calls);
+    }
+
+    [Fact]
+    public async Task Store_SkipsUnchangedState()
+    {
+        var store = new FakeStore();
+        var c = new MonitorController(new FakeSource(() => new(50, false)), null, store: store);
+        await c.RefreshAsync(default);
+        await c.RefreshAsync(default);
+        Assert.Equal(1, store.Saves);
+    }
 }
 
 public sealed class StartupRegistrationTests : IDisposable

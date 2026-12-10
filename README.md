@@ -32,10 +32,10 @@ Sair
 
 - A conta usa o ritmo de descarga das últimas ~3 horas de uso. O tempo com o aparelho desligado não conta.
 - Acima de 2 horas, o tempo é arredondado para horas inteiras. Abaixo disso, em blocos de 30 minutos.
-- `calculando…` aparece nos primeiros ~30 minutos de uso ou até a bateria cair 3%.
+- `calculando…` aparece depois de uma carga, nos primeiros ~30 minutos de uso ou até a bateria cair 3%.
 - `carregando` aparece enquanto o aparelho carrega. Depois de uma carga, a conta recomeça.
 - `sem leitura` aparece quando não há leitura da bateria.
-- O histórico fica só na memória: ao reiniciar o app ou o PC, a conta recomeça.
+- O ritmo de descarga fica guardado no Registro (`HKCU\Software\MonitorBateria`). Ao reiniciar o app ou o PC, se o aparelho não foi carregado nesse meio-tempo, o tempo restante aparece já na primeira leitura, e é refeito quando houver dados novos suficientes.
 
 ## Aparelhos suportados
 

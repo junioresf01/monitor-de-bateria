@@ -32,7 +32,8 @@ static class Program
         var controller = new MonitorController(
             config.Mouse ? new AttackSharkMouseSource() : null,
             config.Fone is { Length: > 0 } fone ? new BluetoothHeadsetSource(fone) : null,
-            lowThreshold: config.LimiteVermelho);
+            lowThreshold: config.LimiteVermelho,
+            store: new RegistryEstimateStore(appKey));
         using var form = new StripForm(config.Mouse, config.Fone is { Length: > 0 }) { StartupChecked = startup.IsEnabled };
         form.StartupToggled += (_, on) => SafeUi.Try(() => { if (on) startup.Enable(); else startup.Disable(); });
         form.ExitRequested += (_, _) => Application.Exit();
