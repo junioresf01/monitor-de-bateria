@@ -43,9 +43,9 @@ dotnet run --project tools/ProtocolProbe -- listen 30   # imprime as mensagens d
 - **`MonitorController`** lê as duas fontes em paralelo, com limite de 30 s por leitura. Exceção ou travamento numa fonte vira `null` (`--`) sem afetar a outra.
   - Cada leitura também vai para um `BatteryEstimator` por aparelho. O controller expõe `MenuLines`, e `Program` passa essas linhas para `StripForm.SetInfoLines` a cada atualização.
 - **Estimativa** (`Core/BatteryEstimator.cs`):
-  - O histórico fica em memória, mas a velocidade de descarga e o último percentual sem carga vão para `HKCU\Software\MonitorBateria` (`Mouse.PorHora`/`Mouse.UltimoPercentual`, idem `Fone.*`) via `IEstimateStore`/`RegistryEstimateStore`. Ao abrir, a velocidade salva vale até o cálculo próprio ficar pronto, só se o aparelho não foi carregado (leitura carregando ou subida ≥ 3% a apaga). O estimador não acessa o Registro.
+  - O histórico fica em memória, mas a velocidade de descarga e o menor percentual sem carga desde a última carga vão para `HKCU\Software\MonitorBateria` (`Mouse.PorHora`/`Mouse.UltimoPercentual`, idem `Fone.*`) via `IEstimateStore`/`RegistryEstimateStore`. Ao abrir, a velocidade salva vale até o cálculo próprio ficar pronto, só se o aparelho não foi carregado (leitura carregando ou subida ≥ 3% sobre esse menor percentual a apaga). O estimador não acessa o Registro.
   - Conta só o tempo ligado: um intervalo maior que 10 min entre leituras, ou depois de uma leitura nula, não entra como uso.
-  - Usa a janela das últimas 3 h de uso. Mostra "calculando…" com menos de 30 min de uso ou queda menor que 3%.
+  - Usa a janela das últimas 3 h de uso. O cálculo próprio exige 30 min de uso e queda de 3%; até lá vale a última velocidade conhecida (salva ou desta execução) e, sem nenhuma, "calculando…".
   - Uma leitura carregando, ou uma subida de 3% ou mais, zera o histórico.
   - `EstimateText` formata as linhas: horas inteiras a partir de 2 h e blocos de 30 min abaixo disso.
 - **Mouse** (`Devices/Mouse`):

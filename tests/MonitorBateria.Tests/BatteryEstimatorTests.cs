@@ -188,6 +188,25 @@ public class BatteryEstimatorTests
     }
 
     [Fact]
+    public void Saved_SlowClimbDropsRate()
+    {
+        // fone carregando ligado, sem aviso de carga, subindo 1% por leitura
+        var e = new BatteryEstimator(new(30, 5.0));
+        for (int i = 0; i <= 3; i++) e.Add(R(30 + i), T0.AddMinutes(i));
+        Assert.Equal(EstimateKind.Calculating, e.Estimate().Kind);
+        Assert.Equal(new EstimatorState(33, null), e.State);
+    }
+
+    [Fact]
+    public void State_KeepsLowestPercentSinceCharge()
+    {
+        var e = new BatteryEstimator(new(30, 5.0));
+        e.Add(R(32), T0);
+        e.Add(R(31), T0.AddMinutes(1));
+        Assert.Equal(new EstimatorState(30, 5.0), e.State);
+    }
+
+    [Fact]
     public void State_NullBeforeAnyReading() => Assert.Null(new BatteryEstimator().State);
 }
 

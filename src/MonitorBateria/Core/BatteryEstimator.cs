@@ -5,7 +5,7 @@ public enum EstimateKind { Unavailable, Charging, Calculating, Remaining }
 public sealed record BatteryEstimate(EstimateKind Kind, TimeSpan? Remaining = null);
 
 /// <summary>
-/// O que sobrevive entre execuções: o último percentual lido sem carga e a velocidade de descarga
+/// O que sobrevive entre execuções: o menor percentual lido sem carga desde a última carga e a velocidade de descarga
 /// (% por hora), ou <c>null</c> se ela foi apagada por uma carga.
 /// </summary>
 public sealed record EstimatorState(int LastPercent, double? PercentPerHour);
@@ -56,12 +56,18 @@ public sealed class BatteryEstimator(EstimatorState? saved = null)
             return;
         }
 
-        if (_lastPercent is { } lp && reading.Percent - lp >= MinDrop)
+        // _lastPercent é o menor percentual desde a última carga, então uma subida lenta
+        // (1% por leitura, sem aviso de carga) também é pega.
+        if (_lastPercent is { } low && reading.Percent - low >= MinDrop)
         {
             _samples.Clear(); // subiu sem o aviso de carga: carregou enquanto o app não via
             _rate = null;
+            _lastPercent = reading.Percent;
         }
-        _lastPercent = reading.Percent;
+        else
+        {
+            _lastPercent = Math.Min(_lastPercent ?? reading.Percent, reading.Percent);
+        }
 
         var counted = previous is not null && gap > TimeSpan.Zero && gap <= MaxGap ? gap : TimeSpan.Zero;
         var active = _samples.Count > 0 ? _samples[^1].Active + counted : TimeSpan.Zero;
