@@ -109,6 +109,86 @@ public class BatteryEstimatorTests
         Drain(e, t, 80, 50, 180);            // depois 10%/h por 3 h
         Assert.Equal(5.0, e.Estimate().Remaining!.Value.TotalHours, precision: 0); // 50% a 10%/h
     }
+
+    private static BatteryReading R(int p, bool c = false) => new(p, c);
+
+    [Fact]
+    public void Saved_UsedWhileCalculating()
+    {
+        var e = new BatteryEstimator(new(30, 5.0));
+        e.Add(R(30), T0);
+        Assert.Equal(new BatteryEstimate(EstimateKind.Remaining, TimeSpan.FromHours(6)), e.Estimate());
+    }
+
+    [Fact]
+    public void Saved_DiscardedAfterJump()
+    {
+        var e = new BatteryEstimator(new(30, 5.0));
+        e.Add(R(33), T0);
+        Assert.Equal(EstimateKind.Calculating, e.Estimate().Kind);
+        Assert.Null(e.State!.PercentPerHour);
+    }
+
+    [Fact]
+    public void Saved_DiscardedWhenCharging()
+    {
+        var e = new BatteryEstimator(new(30, 5.0));
+        e.Add(R(30, true), T0);
+        e.Add(R(30), T0.AddMinutes(1));
+        Assert.Equal(EstimateKind.Calculating, e.Estimate().Kind);
+    }
+
+    [Fact]
+    public void Saved_SmallRiseKept()
+    {
+        var e = new BatteryEstimator(new(30, 5.0));
+        e.Add(R(32), T0);
+        Assert.Equal(TimeSpan.FromHours(32 / 5.0), e.Estimate().Remaining);
+    }
+
+    [Fact]
+    public void Saved_SurvivesNullReading()
+    {
+        var e = new BatteryEstimator(new(30, 5.0));
+        e.Add(null, T0);
+        e.Add(R(30), T0.AddMinutes(1));
+        Assert.Equal(TimeSpan.FromHours(6), e.Estimate().Remaining);
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(-2.0)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Saved_InvalidRateIgnored(double rate)
+    {
+        var e = new BatteryEstimator(new(30, rate));
+        e.Add(R(30), T0);
+        Assert.Equal(EstimateKind.Calculating, e.Estimate().Kind);
+    }
+
+    [Fact]
+    public void Saved_ReplacedByOwnRate()
+    {
+        var e = new BatteryEstimator(new(40, 50.0));
+        Drain(e, T0, 40, 30, 120);
+        Assert.Equal(TimeSpan.FromHours(6), e.Estimate().Remaining);
+        Assert.Equal(new EstimatorState(30, 5.0), e.State);
+    }
+
+    [Fact]
+    public void ChargeInSession_DropsRate()
+    {
+        var e = new BatteryEstimator();
+        var t = Drain(e, T0, 40, 30, 120);
+        e.Add(R(30, true), t.AddMinutes(1));
+        e.Add(R(90), t.AddMinutes(2));
+        Assert.Equal(EstimateKind.Calculating, e.Estimate().Kind);
+        Assert.Equal(new EstimatorState(90, null), e.State);
+    }
+
+    [Fact]
+    public void State_NullBeforeAnyReading() => Assert.Null(new BatteryEstimator().State);
 }
 
 public class EstimateTextTests
