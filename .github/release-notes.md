@@ -13,7 +13,7 @@ Mostra a bateria do mouse e do fone na barra de tarefas do Windows, ao lado da s
 
 1. Coloque o `.exe` numa pasta fixa, por exemplo `Documentos\MonitorBateria`. Ele cria o `config.json` nessa mesma pasta.
 2. Execute. Na primeira vez ele se registra para iniciar com o Windows.
-3. Botão direito na faixa: tempo restante estimado de cada aparelho, "Iniciar com o Windows" e "Sair".
+3. Botão direito na faixa: tempo restante estimado de cada aparelho, "Iniciar com o Windows" e "Sair". O app lembra o ritmo de descarga entre execuções: ao reiniciar, se o aparelho não foi carregado, o tempo restante aparece logo na primeira leitura.
 
 O Windows pode mostrar o aviso "O Windows protegeu o computador", porque o executável não tem assinatura digital. Clique em **Mais informações → Executar assim mesmo**.
 
