@@ -66,7 +66,7 @@ dotnet run --project tools/ProtocolProbe -- listen 30   # imprime as mensagens d
   - Os glifos são de contorno da fonte `Segoe Fluent Icons`: mouse `U+E962`, fone `U+E7F6`.
   - Um timer de **2 s** acha `Shell_TrayWnd`/`TrayNotifyWnd`, que inclui a seta `^`. Ele reposiciona com `TaskbarGeometry`, reafirma o topo e esconde a faixa em tela cheia (`SHQueryUserNotificationState`).
   - Todo trabalho de UI passa por `SafeUi.Try`, e existe um `ThreadException` handler. Uma exceção nunca pode abrir uma janela de erro por cima de um jogo.
-- **Registro de diagnóstico:** `DiagnosticLine.Format` monta uma linha por atualização e `DiagnosticLog` grava em `MonitorBateria.log` ao lado do `.exe`, mantendo só as últimas 24 h (corte na 1ª escrita e a cada 60). Falha de arquivo é ignorada.
+- **Registro de diagnóstico:** `DiagnosticLine.Format` monta uma linha por atualização e `DiagnosticLog` grava em `MonitorBateria.log` ao lado do `.exe`, mantendo só as últimas 24 h, contadas em UTC (corte na 1ª escrita e a cada 60). UTF-8 sem BOM; uma linha cortada por queda do app não gruda na seguinte. Falha de arquivo é ignorada.
 - **Desinstalar:** `StripForm` pede confirmação e dispara `UninstallRequested`; `Program` para o timer, desliga o log e chama `Uninstaller.Run` (entrada Run, chave `HKCU\Software\MonitorBateria`, `config.json`, `MonitorBateria.log`). O `.exe` fica, de propósito.
 
 ## Restrições que não são óbvias

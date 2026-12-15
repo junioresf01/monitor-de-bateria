@@ -9,8 +9,22 @@ public sealed class UninstallerTests : IDisposable
     private readonly RegistryKey _parent = Registry.CurrentUser.CreateSubKey(TestPath);
     private readonly string _dir = Directory.CreateTempSubdirectory("MonitorBateriaUninstall").FullName;
 
-    private StartupRegistration Startup() =>
-        new(_parent.CreateSubKey("Run"), "MonitorBateria", @"C:\Apps\MonitorBateria.exe");
+    private RegistryKey? _run;
+
+    private StartupRegistration Startup()
+    {
+        _run ??= _parent.CreateSubKey("Run");
+        return new(_run, "MonitorBateria", @"C:\Apps\MonitorBateria.exe");
+    }
+
+    [Fact]
+    public void Uninstall_AcceptsKeyPath()
+    {
+        // O app passa HKCU e "Software\MonitorBateria" direto.
+        using (var app = _parent.CreateSubKey(@"Sub\App")) app.SetValue("FirstRunDone", 1);
+        Uninstaller.Run(Startup(), _parent, @"Sub\App", Files());
+        Assert.Null(_parent.OpenSubKey(@"Sub\App"));
+    }
 
     private string[] Files() => [Path.Combine(_dir, "config.json"), Path.Combine(_dir, "MonitorBateria.log")];
 
@@ -43,6 +57,7 @@ public sealed class UninstallerTests : IDisposable
 
     public void Dispose()
     {
+        _run?.Dispose();
         _parent.Dispose();
         Registry.CurrentUser.DeleteSubKeyTree(TestPath, throwOnMissingSubKey: false);
         Directory.Delete(_dir, recursive: true);

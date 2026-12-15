@@ -67,16 +67,12 @@ static class Program
             // Para tudo antes de apagar, para uma atualização não recriar o log.
             timer.Stop();
             log.Enabled = false;
-            SafeUi.Try(() =>
-            {
-                using var software = Registry.CurrentUser.OpenSubKey("Software", writable: true);
-                if (software is null) return;
-                Uninstaller.Run(startup, software, "MonitorBateria",
-                [
-                    Path.Combine(AppContext.BaseDirectory, "config.json"),
-                    Path.Combine(AppContext.BaseDirectory, "MonitorBateria.log"),
-                ]);
-            });
+            // Caminho completo a partir de HKCU: nenhum passo depende de abrir outra chave antes.
+            Uninstaller.Run(startup, Registry.CurrentUser, @"Software\MonitorBateria",
+            [
+                Path.Combine(AppContext.BaseDirectory, "config.json"),
+                Path.Combine(AppContext.BaseDirectory, "MonitorBateria.log"),
+            ]);
             Application.Exit();
         };
         form.Shown += (_, _) => { Refresh(); timer.Start(); };

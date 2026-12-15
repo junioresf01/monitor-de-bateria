@@ -67,7 +67,7 @@ Botão direito na faixa → **Desinstalar**. Depois de confirmar, o app remove a
 
 ### Registro de diagnóstico
 
-O app grava em `MonitorBateria.log`, ao lado do `.exe`, uma linha por atualização com as mensagens que o mouse enviou e o percentual de cada aparelho. Só as últimas 24 h ficam guardadas (~150 KB). Se algo estranho aparecer na faixa, anote a hora e mande esse arquivo numa [issue](../../issues).
+O app grava em `MonitorBateria.log`, ao lado do `.exe`, uma linha por atualização com as mensagens que o mouse enviou e o percentual de cada aparelho. Só as últimas 24 h ficam guardadas (~150 KB com a atualização padrão de 60 s; até ~1 MB com 10 s). Se algo estranho aparecer na faixa, anote a hora e mande esse arquivo numa [issue](../../issues).
 
 ## Configuração
 
