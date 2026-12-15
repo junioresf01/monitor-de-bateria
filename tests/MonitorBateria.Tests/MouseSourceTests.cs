@@ -127,4 +127,35 @@ public class MouseSourceTests
         await s.ReadAsync(default);
         Assert.StartsWith("FA55 [] FA60 [", s.LastTrace);
     }
+
+    /// <summary>Canal que trava até ser liberado, como um HID que não responde.</summary>
+    private sealed class BlockingChannel : IHidChannel
+    {
+        public readonly ManualResetEventSlim Release = new();
+        public byte[]? ReadReport(TimeSpan timeout) { Release.Wait(); return null; }
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public async Task Trace_DuringSlowRead_IsNotPreviousTrace()
+    {
+        bool block = false;
+        var blocking = new BlockingChannel();
+        var s = new AttackSharkMouseSource(pid => pid != AttackSharkProtocol.ReceiverPid ? null
+            : block ? blocking : new FakeChannel(Fixture("receiver-ok.hex"), Fixture("receiver-ok.hex")));
+        await s.ReadAsync(default);
+        block = true;
+        var pending = s.ReadAsync(default);   // o controller desiste depois de 30 s e grava a linha
+        Assert.Equal(AttackSharkMouseSource.NoTimelyAnswer, s.LastTrace);
+        blocking.Release.Set();
+        await pending;
+    }
+
+    [Fact]
+    public async Task Trace_SetEvenWhenReadThrows()
+    {
+        var s = Source(null, new FakeChannel { Throw = new ArgumentException("x") });
+        await Assert.ThrowsAnyAsync<Exception>(() => s.ReadAsync(default));
+        Assert.Equal("FA60 []", s.LastTrace);
+    }
 }

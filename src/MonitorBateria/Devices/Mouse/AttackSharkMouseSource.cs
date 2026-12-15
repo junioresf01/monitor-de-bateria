@@ -20,13 +20,25 @@ public sealed class AttackSharkMouseSource(Func<int, IHidChannel?> openByPid) : 
     /// </summary>
     public string LastTrace { get; private set; } = "";
 
-    public Task<BatteryReading?> ReadAsync(CancellationToken ct) => Task.Run(() =>
+    /// <summary>Rastro enquanto uma leitura não terminou (se o controller desistir por tempo, é o que vai para o registro).</summary>
+    public const string NoTimelyAnswer = "sem resposta a tempo";
+
+    public Task<BatteryReading?> ReadAsync(CancellationToken ct)
     {
-        var trace = new List<string>();
-        var result = AttackSharkProtocol.ProductIds.Select(pid => ReadFrom(pid, trace, ct)).FirstOrDefault(r => r is not null);
-        LastTrace = trace.Count > 0 ? string.Join(" ", trace) : "não encontrado";
-        return result;
-    }, ct);
+        LastTrace = NoTimelyAnswer;
+        return Task.Run(() =>
+        {
+            var trace = new List<string>();
+            try
+            {
+                return AttackSharkProtocol.ProductIds.Select(pid => ReadFrom(pid, trace, ct)).FirstOrDefault(r => r is not null);
+            }
+            finally
+            {
+                LastTrace = trace.Count > 0 ? string.Join(" ", trace) : "não encontrado";
+            }
+        }, ct);
+    }
 
     private BatteryReading? ReadFrom(int pid, List<string> trace, CancellationToken ct)
     {
