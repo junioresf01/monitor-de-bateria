@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## O que é
 
-App Windows (WinForms, .NET 10) que fica em segundo plano e desenha uma faixa transparente sobre a barra de tarefas, logo à esquerda da seta da bandeja, com a bateria do mouse **Attack Shark X11** e do fone **Baseus AeQur GH02**. Contorno e número ficam vermelhos em ≤ 20%, `⚡` quando o aparelho está carregando e `--` cinza quando não há leitura confiável. Não há notificações nem tela de configurações. O menu do botão direito tem, no topo, as linhas de tempo restante (cinza, não clicáveis) e, depois de um separador, "Iniciar com o Windows" e "Sair". O usuário não quer nada aparecendo ao passar o mouse.
+App Windows (WinForms, .NET 10) que fica em segundo plano e desenha uma faixa transparente sobre a barra de tarefas, logo à esquerda da seta da bandeja, com a bateria do mouse **Attack Shark X11** e do fone **Baseus AeQur GH02**. Contorno e número ficam vermelhos em ≤ 20%, `⚡` quando o aparelho está carregando e `--` cinza quando não há leitura confiável. Não há notificações nem tela de configurações. O menu do botão direito tem, no topo, as linhas de tempo restante (cinza, não clicáveis) e, depois de um separador, "Iniciar com o Windows", "Desinstalar" (com confirmação) e "Sair". O usuário não quer nada aparecendo ao passar o mouse.
 
 O usuário fala português. Documentação, textos da interface e comentários do código estão em português.
 
@@ -54,6 +54,7 @@ dotnet run --project tools/ProtocolProbe -- listen 30   # imprime as mensagens d
   - O byte 1 da mensagem (modelo; `0x55` = X11) é ignorado de propósito: outros mouses Attack Shark são suporte **experimental, não testado**.
   - Só aceita um valor que chegue **duas vezes seguidas**. Isso descarta a mensagem falsa `01 64` ("100%") que aparece ao conectar ou desconectar.
   - `IHidChannel` separa o HidSharp da lógica. Os testes usam canais falsos e os arquivos `.hex` em `tests/MonitorBateria.Tests/Fixtures/mouse/`, capturados do mouse real.
+  - `AttackSharkMouseSource.LastTrace` guarda as mensagens cruas da última leitura ("FA60 [03 55 40 01 52, ...]" por código que abriu, ou "não encontrado"), para o registro de diagnóstico.
 - **Fone** (`Devices/Headset`):
   - A bateria vem do nó PnP do serviço Bluetooth Hands-Free AG (UUID `111E`, sob `BTHENUM`), pela propriedade `{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2`, lida via CfgMgr32 em `PnpDevices`.
   - A conexão vem de `BluetoothDevice.FromBluetoothAddressAsync(...).ConnectionStatus`, com o endereço extraído do instance ID.
@@ -65,6 +66,8 @@ dotnet run --project tools/ProtocolProbe -- listen 30   # imprime as mensagens d
   - Os glifos são de contorno da fonte `Segoe Fluent Icons`: mouse `U+E962`, fone `U+E7F6`.
   - Um timer de **2 s** acha `Shell_TrayWnd`/`TrayNotifyWnd`, que inclui a seta `^`. Ele reposiciona com `TaskbarGeometry`, reafirma o topo e esconde a faixa em tela cheia (`SHQueryUserNotificationState`).
   - Todo trabalho de UI passa por `SafeUi.Try`, e existe um `ThreadException` handler. Uma exceção nunca pode abrir uma janela de erro por cima de um jogo.
+- **Registro de diagnóstico:** `DiagnosticLine.Format` monta uma linha por atualização e `DiagnosticLog` grava em `MonitorBateria.log` ao lado do `.exe`, mantendo só as últimas 24 h (corte na 1ª escrita e a cada 60). Falha de arquivo é ignorada.
+- **Desinstalar:** `StripForm` pede confirmação e dispara `UninstallRequested`; `Program` para o timer, desliga o log e chama `Uninstaller.Run` (entrada Run, chave `HKCU\Software\MonitorBateria`, `config.json`, `MonitorBateria.log`). O `.exe` fica, de propósito.
 
 ## Restrições que não são óbvias
 

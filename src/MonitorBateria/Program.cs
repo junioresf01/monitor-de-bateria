@@ -62,6 +62,23 @@ static class Program
 
         using var timer = new System.Windows.Forms.Timer { Interval = config.AtualizarACadaSegundos * 1000 };
         timer.Tick += (_, _) => Refresh();
+        form.UninstallRequested += (_, _) =>
+        {
+            // Para tudo antes de apagar, para uma atualização não recriar o log.
+            timer.Stop();
+            log.Enabled = false;
+            SafeUi.Try(() =>
+            {
+                using var software = Registry.CurrentUser.OpenSubKey("Software", writable: true);
+                if (software is null) return;
+                Uninstaller.Run(startup, software, "MonitorBateria",
+                [
+                    Path.Combine(AppContext.BaseDirectory, "config.json"),
+                    Path.Combine(AppContext.BaseDirectory, "MonitorBateria.log"),
+                ]);
+            });
+            Application.Exit();
+        };
         form.Shown += (_, _) => { Refresh(); timer.Start(); };
         Application.Run(form);
     }

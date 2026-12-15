@@ -23,6 +23,17 @@ public sealed class StripForm : Form
 
     public event EventHandler? ExitRequested;
     public event EventHandler<bool>? StartupToggled;
+    /// <summary>Disparado só depois que o usuário confirma com "Sim".</summary>
+    public event EventHandler? UninstallRequested;
+
+    private const string UninstallQuestion =
+        "Remover o início com o Windows, as configurações e o registro do Monitor de Bateria? O arquivo .exe fica; apague-o depois.";
+
+    private void ConfirmUninstall()
+    {
+        var answer = MessageBox.Show(UninstallQuestion, "Monitor de Bateria", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (answer == DialogResult.Yes) UninstallRequested?.Invoke(this, EventArgs.Empty);
+    }
 
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool StartupChecked
@@ -40,6 +51,7 @@ public sealed class StripForm : Form
         StartPosition = FormStartPosition.Manual;
         _startupItem.CheckedChanged += (_, _) => StartupToggled?.Invoke(this, _startupItem.Checked);
         _menu.Items.Add(_startupItem);
+        _menu.Items.Add("Desinstalar", null, (_, _) => SafeUi.Try(ConfirmUninstall));
         _menu.Items.Add("Sair", null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
         _placementTimer.Tick += (_, _) => Place();
         _placementTimer.Start();

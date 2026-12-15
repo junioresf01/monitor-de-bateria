@@ -60,6 +60,15 @@ public sealed class RegistryEstimateStoreTests : IDisposable
         Assert.Equal(new EstimatorState(80, 12.5), s.Load("Fone"));
     }
 
+    [Fact]
+    public void Store_SaveAfterKeyDeleted_DoesNotThrow()
+    {
+        var s = new RegistryEstimateStore(_key);
+        Registry.CurrentUser.DeleteSubKeyTree(TestPath, throwOnMissingSubKey: false);
+        s.Save("Mouse", new(30, 5.0));
+        Assert.Null(s.Load("Mouse"));
+    }
+
     public void Dispose()
     {
         _key.Dispose();

@@ -15,7 +15,7 @@ Mostra a bateria do mouse **Attack Shark X11** e do fone **Baseus AeQur GH02** d
 
 - As baterias são atualizadas a cada 1 minuto (configurável).
 - O app inicia junto com o Windows.
-- **Botão direito na faixa** abre o menu. No topo ficam as estimativas de tempo restante; embaixo, "Iniciar com o Windows" (liga/desliga) e "Sair".
+- **Botão direito na faixa** abre o menu. No topo ficam as estimativas de tempo restante; embaixo, "Iniciar com o Windows" (liga/desliga), "Desinstalar" e "Sair".
 - Não há notificações nem janelas: só a faixa.
 
 ### Tempo restante
@@ -27,6 +27,7 @@ Mouse: 64% · ~6 h
 Fone: 30% · ~1 h 30 min
 ──────────────
 ✓ Iniciar com o Windows
+Desinstalar
 Sair
 ```
 
@@ -59,6 +60,14 @@ O software oficial da Attack Shark e o SignalRGB podem ficar abertos ao mesmo te
 2. Coloque o arquivo numa pasta fixa, por exemplo `Documentos\MonitorBateria`, e execute. Na primeira vez ele se registra para iniciar com o Windows e cria o `config.json` na mesma pasta.
 
 O Windows pode mostrar o aviso "O Windows protegeu o computador", porque o executável não tem assinatura digital. Clique em **Mais informações → Executar assim mesmo**.
+
+### Desinstalar
+
+Botão direito na faixa → **Desinstalar**. Depois de confirmar, o app remove a entrada de iniciar com o Windows, os dados dele no Registro (`HKCU\Software\MonitorBateria`), o `config.json` e o `MonitorBateria.log`, e fecha. O `.exe` fica: apague-o você mesmo depois.
+
+### Registro de diagnóstico
+
+O app grava em `MonitorBateria.log`, ao lado do `.exe`, uma linha por atualização com as mensagens que o mouse enviou e o percentual de cada aparelho. Só as últimas 24 h ficam guardadas (~150 KB). Se algo estranho aparecer na faixa, anote a hora e mande esse arquivo numa [issue](../../issues).
 
 ## Configuração
 
