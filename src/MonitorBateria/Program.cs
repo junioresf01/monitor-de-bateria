@@ -29,12 +29,15 @@ static class Program
         }
 
         var config = AppConfigLoader.Load(Path.Combine(AppContext.BaseDirectory, "config.json"));
+        var mouseSource = config.Mouse ? new AttackSharkMouseSource() : null;
+        bool showHeadset = config.Fone is { Length: > 0 };
+        var log = new DiagnosticLog(Path.Combine(AppContext.BaseDirectory, "MonitorBateria.log"));
         var controller = new MonitorController(
-            config.Mouse ? new AttackSharkMouseSource() : null,
+            mouseSource,
             config.Fone is { Length: > 0 } fone ? new BluetoothHeadsetSource(fone) : null,
             lowThreshold: config.LimiteVermelho,
             store: new RegistryEstimateStore(appKey));
-        using var form = new StripForm(config.Mouse, config.Fone is { Length: > 0 }) { StartupChecked = startup.IsEnabled };
+        using var form = new StripForm(config.Mouse, showHeadset) { StartupChecked = startup.IsEnabled };
         form.StartupToggled += (_, on) => SafeUi.Try(() => { if (on) startup.Enable(); else startup.Disable(); });
         form.ExitRequested += (_, _) => Application.Exit();
 
@@ -46,6 +49,8 @@ static class Program
             try
             {
                 var (mouse, headset) = await controller.RefreshAsync(CancellationToken.None);
+                SafeUi.Try(() => log.Write(DiagnosticLine.Format(
+                    DateTimeOffset.Now, mouseSource?.LastTrace, controller.LastMouse, config.Mouse, controller.LastHeadset, showHeadset)));
                 if (!form.IsDisposed)
                 {
                     form.UpdateDisplay(mouse, headset);
