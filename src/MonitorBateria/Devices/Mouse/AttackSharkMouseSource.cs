@@ -14,20 +14,35 @@ public sealed class AttackSharkMouseSource(Func<int, IHidChannel?> openByPid) : 
 
     public AttackSharkMouseSource() : this(HidSharpChannel.Open) { }
 
-    public Task<BatteryReading?> ReadAsync(CancellationToken ct) => Task.Run(() =>
-        AttackSharkProtocol.ProductIds.Select(pid => ReadFrom(pid, ct)).FirstOrDefault(r => r is not null), ct);
+    /// <summary>
+    /// Mensagens cruas da última leitura, para o registro de diagnóstico: "FA60 [03 55 40 01 52, ...]"
+    /// para cada código que abriu, ou "não encontrado".
+    /// </summary>
+    public string LastTrace { get; private set; } = "";
 
-    private BatteryReading? ReadFrom(int pid, CancellationToken ct)
+    public Task<BatteryReading?> ReadAsync(CancellationToken ct) => Task.Run(() =>
     {
+        var trace = new List<string>();
+        var result = AttackSharkProtocol.ProductIds.Select(pid => ReadFrom(pid, trace, ct)).FirstOrDefault(r => r is not null);
+        LastTrace = trace.Count > 0 ? string.Join(" ", trace) : "não encontrado";
+        return result;
+    }, ct);
+
+    private BatteryReading? ReadFrom(int pid, List<string> trace, CancellationToken ct)
+    {
+        var reports = new List<string>();
+        bool opened = false;
         try
         {
             using var channel = openByPid(pid);
             if (channel is null) return null;
+            opened = true;
             BatteryReading? previous = null;
             for (int i = 0; i < MaxReports && !ct.IsCancellationRequested; i++)
             {
                 var report = channel.ReadReport(ReadTimeout);
                 if (report is null) return null;
+                reports.Add(string.Join(" ", report.Select(b => b.ToString("X2"))));
                 var reading = AttackSharkProtocol.ParseBatteryResponse(report);
                 if (reading is null) continue;
                 if (reading == previous) return reading;
@@ -38,6 +53,10 @@ public sealed class AttackSharkMouseSource(Func<int, IHidChannel?> openByPid) : 
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or TimeoutException)
         {
             return null;
+        }
+        finally
+        {
+            if (opened) trace.Add($"{pid:X4} [{string.Join(", ", reports)}]");
         }
     }
 }

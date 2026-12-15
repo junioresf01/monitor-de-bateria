@@ -103,4 +103,28 @@ public class MouseSourceTests
         var r = await Source(null, new FakeChannel(Fixture("receiver-ok.hex"), unrelated, Fixture("receiver-ok.hex"))).ReadAsync(default);
         Assert.Equal(new BatteryReading(82, false), r);
     }
+
+    [Fact]
+    public async Task Trace_ListsRawReports()
+    {
+        var s = Source(null, new FakeChannel(Fixture("receiver-ok.hex"), Fixture("receiver-ok.hex")));
+        await s.ReadAsync(default);
+        Assert.Equal("FA60 [03 55 40 01 52, 03 55 40 01 52]", s.LastTrace);
+    }
+
+    [Fact]
+    public async Task Trace_NoDevice()
+    {
+        var s = Source(null, null);
+        await s.ReadAsync(default);
+        Assert.Equal("não encontrado", s.LastTrace);
+    }
+
+    [Fact]
+    public async Task Trace_CableSilentThenReceiver()
+    {
+        var s = Source(new FakeChannel(), new FakeChannel(Fixture("receiver-ok.hex"), Fixture("receiver-ok.hex")));
+        await s.ReadAsync(default);
+        Assert.StartsWith("FA55 [] FA60 [", s.LastTrace);
+    }
 }

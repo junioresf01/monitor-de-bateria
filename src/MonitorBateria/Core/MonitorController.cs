@@ -51,11 +51,16 @@ public sealed class MonitorController(
     /// <summary>Linhas de estimativa para o menu do botão direito, uma por aparelho visível.</summary>
     public IReadOnlyList<string> MenuLines { get; private set; } = [];
 
+    /// <summary>Leituras cruas da última atualização (para o registro de diagnóstico).</summary>
+    public BatteryReading? LastMouse { get; private set; }
+    public BatteryReading? LastHeadset { get; private set; }
+
     public async Task<(DeviceDisplay? Mouse, DeviceDisplay? Headset)> RefreshAsync(CancellationToken ct)
     {
         var m = Read(mouse, ct);
         var h = Read(headset, ct);
         var (mr, hr) = (await m, await h);
+        (LastMouse, LastHeadset) = (mr, hr);
 
         var now = _clock();
         var lines = new List<string>(2);

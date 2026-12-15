@@ -142,6 +142,15 @@ public class MonitorControllerTests
     }
 
     [Fact]
+    public async Task LastReadings_Exposed()
+    {
+        var c = new MonitorController(new FakeSource(() => new(50, false)), null);
+        await c.RefreshAsync(default);
+        Assert.Equal(new BatteryReading(50, false), c.LastMouse);
+        Assert.Null(c.LastHeadset);
+    }
+
+    [Fact]
     public async Task Store_SkipsUnchangedState()
     {
         var store = new FakeStore();
