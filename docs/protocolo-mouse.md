@@ -36,7 +36,18 @@ Carregando = estado `0x02` ou `0x03`.
 - **Ao conectar ou desconectar** (ligar, desligar, sair do cabo para a base) chega **uma** mensagem solta
   `03 55 40 01 64`, que diz "100% normal" e é falsa. Logo depois vem o valor real.
   **Regra:** só aceitar uma leitura quando a mesma mensagem chegar **duas vezes seguidas**.
+- **Durante a carga, o percentual congela** no valor da hora em que a carga começou, **no cabo e na base**.
+  O mouse continua mandando mensagens com estado "carregando", mas sempre com o mesmo número; o valor real
+  só aparece quando ele sai da carga. Com o cabo ligado o receptor fica mudo, então não há outra fonte.
+  Exemplos do `MonitorBateria.log` (2026-12-19):
+  - cabo: `13%` → ⚡13% por 5 min → tirado: `46%`;
+  - base: `55%` → ⚡54% por 6 min → tirado: `57%`.
+
+  A velocidade de carga varia muito (de ~0,5% a ~6% por minuto nessas medições), por isso o app não tenta
+  estimar o valor durante a carga: mostra o número que o mouse envia (decisão do usuário).
 - O percentual oscila ao sair do carregador (ex.: ⚡88% → 88 → 87 → 86 → 85 em ~1 min).
+- **Mensagem de tipo desconhecido:** `03 55 F9 FF 0A` (byte 2 = `0xF9`) apareceu uma vez, misturada às de
+  bateria (2026-12-15 16:28). Significado desconhecido; o app ignora tudo que não tem `0x40`/`0x41` no byte 2.
 - **SignalRGB aberto:** leitura normal (não há conflito).
 - **Software Attack Shark aberto:** as mensagens continuaram chegando normalmente.
 
