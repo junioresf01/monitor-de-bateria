@@ -10,7 +10,8 @@ Mostra a bateria do mouse **Attack Shark X11** e do fone **Baseus AeQur GH02** d
 |---|---|
 | `85%` em branco | nível normal |
 | `20%` em vermelho | 20% ou menos (configurável): hora de carregar |
-| `⚡85%` | carregando (só o mouse, no cabo ou na base) |
+| `⚡85%` | carregando (só o mouse, no cabo ou na base). Durante a carga o mouse repete o número de quando começou a carregar; o valor real aparece ao tirar da carga |
+| `85%` em cinza | mouse em repouso (parado ou desligado, com o receptor no PC): último valor lido. No menu: "em repouso" |
 | `--` em cinza | sem leitura: aparelho desligado, sem sinal ou Bluetooth desligado |
 
 - As baterias são atualizadas a cada 1 minuto (configurável).

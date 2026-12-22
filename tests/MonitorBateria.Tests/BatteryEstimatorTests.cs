@@ -241,4 +241,9 @@ public class EstimateTextTests
     [Fact]
     public void Line_Unavailable()
         => Assert.Equal("Fone: sem leitura", EstimateText.Line("Fone", null, new BatteryEstimate(EstimateKind.Unavailable)));
+
+    [Fact]
+    public void Line_Stale()
+        => Assert.Equal("Mouse: 100% · em repouso",
+            EstimateText.Line("Mouse", new BatteryReading(100, false, true), new BatteryEstimate(EstimateKind.Unavailable)));
 }

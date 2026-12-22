@@ -38,7 +38,7 @@ public sealed class MonitorController(
         public string Line(BatteryReading? reading, DateTimeOffset now)
         {
             if (reading is { Percent: < 0 or > 100 }) reading = null;
-            _estimator.Add(reading, now);
+            _estimator.Add(reading is { IsStale: true } ? null : reading, now); // repouso não conta como uso
             if (_store is not null && _estimator.State is { } s && s != _saved)
             {
                 _store.Save(_name, s);

@@ -142,6 +142,29 @@ public class MonitorControllerTests
     }
 
     [Fact]
+    public async Task Controller_StaleCountsAsNull()
+    {
+        var now = new DateTimeOffset(2026, 12, 8, 20, 0, 0, TimeSpan.Zero);
+        BatteryReading next = new(40, false);
+        var c = new MonitorController(new FakeSource(() => next), null, clock: () => now);
+        for (int i = 0; i <= 120; i++)
+        {
+            next = new(40 - 10 * i / 120, false);
+            now = now.AddMinutes(1);
+            await c.RefreshAsync(default);
+        }
+        next = new(30, false, true);
+        now = now.AddMinutes(1);
+        await c.RefreshAsync(default);
+        Assert.Equal(["Mouse: 30% · em repouso"], c.MenuLines);
+
+        next = new(30, false);
+        now = now.AddMinutes(1);
+        await c.RefreshAsync(default);
+        Assert.Equal(["Mouse: 30% · ~6 h"], c.MenuLines); // a velocidade não foi apagada
+    }
+
+    [Fact]
     public async Task LastReadings_Exposed()
     {
         var c = new MonitorController(new FakeSource(() => new(50, false)), null);

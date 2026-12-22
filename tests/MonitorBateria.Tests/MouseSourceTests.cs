@@ -158,4 +158,46 @@ public class MouseSourceTests
         await Assert.ThrowsAnyAsync<Exception>(() => s.ReadAsync(default));
         Assert.Equal("FA60 []", s.LastTrace);
     }
+
+    /// <summary>Fonte com um canal novo por leitura, escolhido pela fábrica.</summary>
+    private static AttackSharkMouseSource Sequence(params Func<int, IHidChannel?>[] reads)
+    {
+        int n = -1;
+        return new AttackSharkMouseSource(pid =>
+        {
+            if (pid == AttackSharkProtocol.ProductIds[0]) n++;
+            return reads[Math.Min(n, reads.Length - 1)](pid);
+        });
+    }
+
+    private static Func<int, IHidChannel?> Receiver(params byte[]?[] reports) =>
+        pid => pid == AttackSharkProtocol.ReceiverPid ? new FakeChannel(reports) : null;
+
+    [Fact]
+    public async Task Stale_WhenMouseSilent()
+    {
+        var s = Sequence(Receiver(Fixture("receiver-ok.hex"), Fixture("receiver-ok.hex")), Receiver());
+        Assert.Equal(new BatteryReading(82, false), await s.ReadAsync(default));
+        Assert.Equal(new BatteryReading(82, false, true), await s.ReadAsync(default));
+    }
+
+    [Fact]
+    public async Task Stale_NotWhenReceiverMissing()
+    {
+        var s = Sequence(Receiver(Fixture("receiver-ok.hex"), Fixture("receiver-ok.hex")), _ => null);
+        await s.ReadAsync(default);
+        Assert.Null(await s.ReadAsync(default));
+    }
+
+    [Fact]
+    public async Task Stale_NoneBeforeFirstReading()
+        => Assert.Null(await Sequence(Receiver()).ReadAsync(default));
+
+    [Fact]
+    public async Task Stale_DropsChargingFlag()
+    {
+        var s = Sequence(Receiver(Fixture("dock-charging.hex"), Fixture("dock-charging.hex")), Receiver());
+        await s.ReadAsync(default);
+        Assert.Equal(new BatteryReading(88, false, true), await s.ReadAsync(default));
+    }
 }

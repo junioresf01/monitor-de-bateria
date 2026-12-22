@@ -136,6 +136,7 @@ public static class EstimateText
 
     public static string Line(string name, BatteryReading? reading, BatteryEstimate estimate)
     {
+        if (reading is { IsStale: true }) return $"{name}: {reading.Percent}% · em repouso";
         if (reading is null || estimate.Kind == EstimateKind.Unavailable) return $"{name}: sem leitura";
         string pct = (reading.IsCharging ? "⚡" : "") + $"{reading.Percent}%";
         string detail = estimate.Kind switch

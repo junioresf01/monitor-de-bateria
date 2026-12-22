@@ -23,6 +23,9 @@ public sealed class AttackSharkMouseSource(Func<int, IHidChannel?> openByPid) : 
     /// <summary>Rastro enquanto uma leitura não terminou (se o controller desistir por tempo, é o que vai para o registro).</summary>
     public const string NoTimelyAnswer = "sem resposta a tempo";
 
+    // Último valor lido nesta execução, sem o ⚡ (em repouso não dá para saber se ainda carrega).
+    private volatile BatteryReading? _lastGood;
+
     public Task<BatteryReading?> ReadAsync(CancellationToken ct)
     {
         LastTrace = NoTimelyAnswer;
@@ -31,7 +34,14 @@ public sealed class AttackSharkMouseSource(Func<int, IHidChannel?> openByPid) : 
             var trace = new List<string>();
             try
             {
-                return AttackSharkProtocol.ProductIds.Select(pid => ReadFrom(pid, trace, ct)).FirstOrDefault(r => r is not null);
+                var reading = AttackSharkProtocol.ProductIds.Select(pid => ReadFrom(pid, trace, ct)).FirstOrDefault(r => r is not null);
+                if (reading is not null)
+                {
+                    _lastGood = reading with { IsCharging = false };
+                    return reading;
+                }
+                // Receptor ou cabo presente, mas o mouse não falou: em repouso, repete o último valor marcado como antigo.
+                return trace.Count > 0 && _lastGood is { } last ? last with { IsStale = true } : null;
             }
             finally
             {

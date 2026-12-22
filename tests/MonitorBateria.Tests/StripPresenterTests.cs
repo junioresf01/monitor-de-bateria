@@ -31,4 +31,12 @@ public class StripPresenterTests
     [InlineData(255)]
     public void Present_TreatsOutOfRangeAsUnavailable(int pct)
         => Assert.Equal(new DeviceDisplay("--", StripColor.Unavailable), StripPresenter.Present(new BatteryReading(pct, false)));
+
+    [Fact]
+    public void Present_Stale_NoBoltGray()
+        => Assert.Equal(new DeviceDisplay("88%", StripColor.Unavailable), StripPresenter.Present(new BatteryReading(88, true, true)));
+
+    [Fact]
+    public void Present_Stale_LowIsGray()
+        => Assert.Equal(new DeviceDisplay("10%", StripColor.Unavailable), StripPresenter.Present(new BatteryReading(10, false, true)));
 }

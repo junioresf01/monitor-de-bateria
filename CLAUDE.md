@@ -38,7 +38,7 @@ dotnet run --project tools/ProtocolProbe -- listen 30   # imprime as mensagens d
 - Um timer de **60 s** chama `RefreshAsync`.
 - O resultado vai para `StripForm.UpdateDisplay`.
 
-`StripPresenter` é a única regra de exibição: limiar, `⚡`, `--` e valores fora de 0–100. Se mudar o comportamento visual, mude aqui e nos testes dele.
+`StripPresenter` é a única regra de exibição: limiar, `⚡`, `--`, valores fora de 0–100 e leitura em repouso (`BatteryReading.IsStale`: número em cinza, sem `⚡`). Se mudar o comportamento visual, mude aqui e nos testes dele.
 
 - **`MonitorController`** lê as duas fontes em paralelo, com limite de 30 s por leitura. Exceção ou travamento numa fonte vira `null` (`--`) sem afetar a outra.
   - Cada leitura também vai para um `BatteryEstimator` por aparelho. O controller expõe `MenuLines`, e `Program` passa essas linhas para `StripForm.SetInfoLines` a cada atualização.
@@ -53,6 +53,7 @@ dotnet run --project tools/ProtocolProbe -- listen 30   # imprime as mensagens d
   - `AttackSharkMouseSource` percorre `AttackSharkProtocol.ProductIds` nesta ordem: cabo do X11 (`0xFA55`; com o cabo ligado, o receptor fica mudo), `0xFA65` (visto no software oficial, uso desconhecido) e receptor/base (`0xFA60`).
   - O byte 1 da mensagem (modelo; `0x55` = X11) é ignorado de propósito: outros mouses Attack Shark são suporte **experimental, não testado**.
   - Só aceita um valor que chegue **duas vezes seguidas**. Isso descarta a mensagem falsa `01 64` ("100%") que aparece ao conectar ou desconectar.
+  - **Em repouso:** se algum canal abriu mas nada veio (log `FA60 []`), devolve o último valor desta execução com `IsStale = true` e sem `⚡`. O menu mostra "em repouso", o estimador recebe `null` e o log marca `(repouso)`. Receptor ausente ou nenhum valor ainda → `null` (`--`).
   - `IHidChannel` separa o HidSharp da lógica. Os testes usam canais falsos e os arquivos `.hex` em `tests/MonitorBateria.Tests/Fixtures/mouse/`, capturados do mouse real.
   - `AttackSharkMouseSource.LastTrace` guarda as mensagens cruas da última leitura ("FA60 [03 55 40 01 52, ...]" por código que abriu, ou "não encontrado"), para o registro de diagnóstico.
 - **Fone** (`Devices/Headset`):

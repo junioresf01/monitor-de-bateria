@@ -9,7 +9,8 @@ public static class DiagnosticLine
         DateTimeOffset time, string? mouseTrace, BatteryReading? mouse, bool showMouse, BatteryReading? headset, bool showHeadset)
     {
         var devices = new List<string>(2);
-        if (showMouse) devices.Add($"mouse {mouseTrace} → {StripPresenter.Present(mouse).Text}");
+        if (showMouse)
+            devices.Add($"mouse {mouseTrace} → {StripPresenter.Present(mouse).Text}{(mouse is { IsStale: true } ? " (repouso)" : "")}");
         if (showHeadset) devices.Add($"fone {StripPresenter.Present(headset).Text}");
         return $"{time.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)} {string.Join(" · ", devices)}";
     }

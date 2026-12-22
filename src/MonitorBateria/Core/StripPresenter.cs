@@ -13,6 +13,7 @@ public static class StripPresenter
     public static DeviceDisplay Present(BatteryReading? r, int lowThreshold = LowThreshold)
     {
         if (r is null || r.Percent is < 0 or > 100) return Unavailable;
+        if (r.IsStale) return new DeviceDisplay(r.Percent + "%", StripColor.Unavailable); // em repouso: cinza, sem ⚡
         string text = (r.IsCharging ? "⚡" : "") + r.Percent + "%";
         return new DeviceDisplay(text, r.Percent <= lowThreshold ? StripColor.Low : StripColor.Normal);
     }
