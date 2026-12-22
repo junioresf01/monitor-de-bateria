@@ -16,6 +16,8 @@ Mostra a bateria do mouse e do fone na barra de tarefas do Windows, ao lado da s
 3. Botão direito na faixa: tempo restante estimado de cada aparelho, "Iniciar com o Windows", "Desinstalar" e "Sair". O app lembra o ritmo de descarga entre execuções: ao reiniciar, se o aparelho não foi carregado, o tempo restante aparece logo na primeira leitura.
 4. "Desinstalar" remove o início com o Windows, as configurações e o registro; o `.exe` você apaga depois.
 
+**Mouse parado ou desligado** (com o receptor no PC): a faixa mostra o último valor em cinza, em vez de `--`. Durante a carga, o mouse repete o número de quando começou a carregar; o valor real aparece ao tirá-lo da carga.
+
 O app grava as leituras das últimas 24 h em `MonitorBateria.log`, na mesma pasta. Se algo estranho aparecer na faixa, anote a hora e mande esse arquivo numa issue.
 
 O Windows pode mostrar o aviso "O Windows protegeu o computador", porque o executável não tem assinatura digital. Clique em **Mais informações → Executar assim mesmo**.
