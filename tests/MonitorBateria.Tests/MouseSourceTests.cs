@@ -194,10 +194,22 @@ public class MouseSourceTests
         => Assert.Null(await Sequence(Receiver()).ReadAsync(default));
 
     [Fact]
-    public async Task Stale_DropsChargingFlag()
+    public async Task Stale_AfterCharging_IsUnavailable()
     {
         var s = Sequence(Receiver(Fixture("dock-charging.hex"), Fixture("dock-charging.hex")), Receiver());
         await s.ReadAsync(default);
-        Assert.Equal(new BatteryReading(88, false, true), await s.ReadAsync(default));
+        Assert.Null(await s.ReadAsync(default)); // durante a carga o número congela: não é confiável
+    }
+
+    [Fact]
+    public async Task Stale_UsesLastNormalAfterChargeEnds()
+    {
+        var s = Sequence(
+            Receiver(Fixture("dock-charging.hex"), Fixture("dock-charging.hex")),
+            Receiver(Fixture("receiver-ok.hex"), Fixture("receiver-ok.hex")),
+            Receiver());
+        await s.ReadAsync(default);
+        await s.ReadAsync(default);
+        Assert.Equal(new BatteryReading(82, false, true), await s.ReadAsync(default));
     }
 }

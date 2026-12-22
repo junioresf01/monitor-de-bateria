@@ -7,7 +7,8 @@ No `MonitorBateria.log` de 2026-12-20/21, 280 de 811 leituras do mouse foram `--
 ## Comportamento (aprovado pelo usuário)
 
 - **Em repouso** = algum canal do mouse abriu (receptor/cabo presente) mas a leitura não deu valor.
-- Faixa: último percentual lido nesta execução do app, **em cinza** (cor de "sem leitura"), sem `⚡`, mesmo se ≤ 20%.
+- Faixa: último percentual lido nesta execução do app, **em cinza** (cor de "sem leitura"), mesmo se ≤ 20%.
+- Se a última leitura foi de carga, mostra `--`: durante a carga o mouse congela o número (decisão do usuário após a revisão).
 - Continua `--`: receptor ausente ("não encontrado"), nenhum valor lido desde que o app abriu, ou a leitura estourou o tempo do controller.
 - Menu: `Mouse: 100% · em repouso`.
 - A estimativa trata o repouso como leitura nula (não conta como uso; já é a regra).
