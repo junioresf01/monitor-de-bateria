@@ -40,6 +40,12 @@ static class Program
         using var form = new StripForm(config.Mouse, showHeadset) { StartupChecked = startup.IsEnabled };
         form.StartupToggled += (_, on) => SafeUi.Try(() => { if (on) startup.Enable(); else startup.Disable(); });
         form.ExitRequested += (_, _) => Application.Exit();
+        // Abre o MonitorBateria.log no programa padrão (Bloco de Notas); sem o arquivo ainda, abre a pasta.
+        form.OpenLogRequested += (_, _) => SafeUi.Try(() =>
+        {
+            string target = File.Exists(log.Path) ? log.Path : AppContext.BaseDirectory;
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
+        });
 
         bool refreshing = false;
         async void Refresh()

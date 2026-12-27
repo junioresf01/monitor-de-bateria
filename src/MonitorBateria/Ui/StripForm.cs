@@ -23,6 +23,7 @@ public sealed class StripForm : Form
 
     public event EventHandler? ExitRequested;
     public event EventHandler<bool>? StartupToggled;
+    public event EventHandler? OpenLogRequested;
     /// <summary>Disparado só depois que o usuário confirma com "Sim".</summary>
     public event EventHandler? UninstallRequested;
 
@@ -51,6 +52,7 @@ public sealed class StripForm : Form
         StartPosition = FormStartPosition.Manual;
         _startupItem.CheckedChanged += (_, _) => StartupToggled?.Invoke(this, _startupItem.Checked);
         _menu.Items.Add(_startupItem);
+        _menu.Items.Add("Abrir log", null, (_, _) => OpenLogRequested?.Invoke(this, EventArgs.Empty));
         _menu.Items.Add("Desinstalar", null, (_, _) => SafeUi.Try(ConfirmUninstall));
         _menu.Items.Add("Sair", null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
         _placementTimer.Tick += (_, _) => Place();

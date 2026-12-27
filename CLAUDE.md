@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## O que é
 
-App Windows (WinForms, .NET 10) que fica em segundo plano e desenha uma faixa transparente sobre a barra de tarefas, logo à esquerda da seta da bandeja, com a bateria do mouse **Attack Shark X11** e do fone **Baseus AeQur GH02**. Contorno e número ficam vermelhos em ≤ 20%, `⚡` quando o aparelho está carregando e `--` cinza quando não há leitura confiável. Não há notificações nem tela de configurações. O menu do botão direito tem, no topo, as linhas de tempo restante (cinza, não clicáveis) e, depois de um separador, "Iniciar com o Windows", "Desinstalar" (com confirmação) e "Sair". O usuário não quer nada aparecendo ao passar o mouse.
+App Windows (WinForms, .NET 10) que fica em segundo plano e desenha uma faixa transparente sobre a barra de tarefas, logo à esquerda da seta da bandeja, com a bateria do mouse **Attack Shark X11** e do fone **Baseus AeQur GH02**. Contorno e número ficam vermelhos em ≤ 20%, `⚡` quando o aparelho está carregando e `--` cinza quando não há leitura confiável. Não há notificações nem tela de configurações. O menu do botão direito tem, no topo, as linhas de tempo restante (cinza, não clicáveis) e, depois de um separador, "Iniciar com o Windows", "Abrir log" (abre o `MonitorBateria.log` no programa padrão), "Desinstalar" (com confirmação) e "Sair". O usuário não quer nada aparecendo ao passar o mouse.
 
 O usuário fala português. Documentação, textos da interface e comentários do código estão em português.
 

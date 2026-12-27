@@ -13,7 +13,7 @@ Mostra a bateria do mouse e do fone na barra de tarefas do Windows, ao lado da s
 
 1. Coloque o `.exe` numa pasta fixa, por exemplo `Documentos\MonitorBateria`. Ele cria o `config.json` nessa mesma pasta.
 2. Execute. Na primeira vez ele se registra para iniciar com o Windows.
-3. Botão direito na faixa: tempo restante estimado de cada aparelho, "Iniciar com o Windows", "Desinstalar" e "Sair". O app lembra o ritmo de descarga entre execuções: ao reiniciar, se o aparelho não foi carregado, o tempo restante aparece logo na primeira leitura.
+3. Botão direito na faixa: tempo restante estimado de cada aparelho, "Iniciar com o Windows", "Abrir log", "Desinstalar" e "Sair". O app lembra o ritmo de descarga entre execuções: ao reiniciar, se o aparelho não foi carregado, o tempo restante aparece logo na primeira leitura.
 4. "Desinstalar" remove o início com o Windows, as configurações e o registro; o `.exe` você apaga depois.
 
 **Mouse parado ou desligado** (com o receptor no PC): a faixa mostra o último valor em cinza, em vez de `--`. Durante a carga, o mouse repete o número de quando começou a carregar; o valor real aparece ao tirá-lo da carga.

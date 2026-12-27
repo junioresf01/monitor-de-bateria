@@ -20,6 +20,9 @@ public sealed class DiagnosticLog(string path, Func<DateTimeOffset>? clock = nul
     private readonly TimeZoneInfo _zone = zone ?? TimeZoneInfo.Local;
     private int _writes;
 
+    /// <summary>Caminho do arquivo (o menu "Abrir log" abre este arquivo).</summary>
+    public string Path => path;
+
     /// <summary>Desligado, <see cref="Write"/> não faz nada (usado ao desinstalar).</summary>
     public bool Enabled { get; set; } = true;
 

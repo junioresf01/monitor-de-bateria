@@ -16,7 +16,7 @@ Mostra a bateria do mouse **Attack Shark X11** e do fone **Baseus AeQur GH02** d
 
 - As baterias são atualizadas a cada 1 minuto (configurável).
 - O app inicia junto com o Windows.
-- **Botão direito na faixa** abre o menu. No topo ficam as estimativas de tempo restante; embaixo, "Iniciar com o Windows" (liga/desliga), "Desinstalar" e "Sair".
+- **Botão direito na faixa** abre o menu. No topo ficam as estimativas de tempo restante; embaixo, "Iniciar com o Windows" (liga/desliga), "Abrir log", "Desinstalar" e "Sair".
 - Não há notificações nem janelas: só a faixa.
 
 ### Tempo restante
@@ -28,6 +28,7 @@ Mouse: 64% · ~6 h
 Fone: 30% · ~1 h 30 min
 ──────────────
 ✓ Iniciar com o Windows
+Abrir log
 Desinstalar
 Sair
 ```
@@ -68,7 +69,7 @@ Botão direito na faixa → **Desinstalar**. Depois de confirmar, o app remove a
 
 ### Registro de diagnóstico
 
-O app grava em `MonitorBateria.log`, ao lado do `.exe`, uma linha por atualização com as mensagens que o mouse enviou e o percentual de cada aparelho. Só as últimas 24 h ficam guardadas (~150 KB com a atualização padrão de 60 s; até ~1 MB com 10 s). Se algo estranho aparecer na faixa, anote a hora e mande esse arquivo numa [issue](../../issues).
+O app grava em `MonitorBateria.log`, ao lado do `.exe` (botão direito → **Abrir log**), uma linha por atualização com as mensagens que o mouse enviou e o percentual de cada aparelho. Só as últimas 24 h ficam guardadas (~150 KB com a atualização padrão de 60 s; até ~1 MB com 10 s). Se algo estranho aparecer na faixa, anote a hora e mande esse arquivo numa [issue](../../issues).
 
 ## Configuração
 
